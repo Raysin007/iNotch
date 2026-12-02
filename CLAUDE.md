@@ -45,8 +45,8 @@ URL scheme or local socket feeding an activity queue in the app.
    itself waits on the licence decision and the user creating the repos
 7. Settings window (status bar menu > Settings): feature switches that start and stop
    services live, permission hints with a System Settings button, open at login
-   (bundle only), and switches that install or remove the three built in sources
-   (shell, Claude Code, git for every repository). Built and unit tested; the
+   (bundle only). Terminal commands and git push (every repository) are switches in
+   Features; Claude Code sits under Integrations. Each switch installs or removes its hook. Built and unit tested; the
    installers checked end to end from a shell; the window not yet opened by eye
 
 ## Explicitly out of scope for v1

@@ -80,7 +80,10 @@ enum Files {
         try? String(contentsOfFile: path, encoding: .utf8)
     }
 
-    static func write(_ text: String, to path: String, executable: Bool = false) throws {
+    static func write(_ text: String, to requested: String, executable: Bool = false) throws {
+        // Write through a symlink (a dotfiles repo, say) instead of replacing
+        // the link with a plain file, which an atomic write would do.
+        let path = URL(fileURLWithPath: requested).resolvingSymlinksInPath().path
         let folder = (path as NSString).deletingLastPathComponent
         try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
         do {

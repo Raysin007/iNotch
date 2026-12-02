@@ -48,7 +48,7 @@ public enum GitHookInstaller {
             script += """
             # git runs hooks only from core.hooksPath, so run the repository's own
             # pre-push hook too, with the same input.
-            local_hook="$(git rev-parse --git-dir 2>/dev/null)/hooks/pre-push"
+            local_hook="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)/hooks/pre-push"
             if [ -x "$local_hook" ]; then
               if [ -n "$input" ]; then
                 printf '%s\\n' "$input" | "$local_hook" "$@"
@@ -71,7 +71,7 @@ public enum GitHookInstaller {
     # iNotch global git hook. git runs hooks only from core.hooksPath, so this
     # hands over to the repository's own hook of the same name, if any.
     # Written by iNotch Settings or `notch install git --global`.
-    local_hook="$(git rev-parse --git-dir 2>/dev/null)/hooks/$(basename "$0")"
+    local_hook="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)/hooks/$(basename "$0")"
     if [ -x "$local_hook" ]; then exec "$local_hook" "$@"; fi
     exit 0
 
@@ -79,16 +79,18 @@ public enum GitHookInstaller {
 
     // MARK: - One repository
 
-    /// Asks git where this repository keeps its hooks, so worktrees and a
-    /// custom core.hooksPath both work.
+    /// Where this repository keeps its own hooks, the same folder for every
+    /// worktree.
     public static func repositoryHookPath(_ env: InstallEnvironment, directory: String? = nil) throws -> String {
-        guard let output = Git.run(["rev-parse", "--git-path", "hooks"], environment: env.gitEnvironment, directory: directory),
-              !output.isEmpty
+        // The repository's own hooks folder. Not `--git-path hooks`: that
+        // follows core.hooksPath, which points at the global folder once the
+        // every-repository switch is on. The common dir is shared by worktrees.
+        guard let common = Git.run(["rev-parse", "--path-format=absolute", "--git-common-dir"], environment: env.gitEnvironment, directory: directory),
+              !common.isEmpty
         else {
             throw InstallError("not inside a git repository; cd into one and run this again")
         }
-        let base = directory ?? FileManager.default.currentDirectoryPath
-        let folder = output.hasPrefix("/") ? output : base + "/" + output
+        let folder = common + "/hooks"
         try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
         return folder + "/pre-push"
     }

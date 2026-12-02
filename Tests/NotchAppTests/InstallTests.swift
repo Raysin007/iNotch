@@ -46,6 +46,32 @@ struct InstallTests {
         #expect(!FileManager.default.fileExists(atPath: ShellHookInstaller.snippetPath(env)))
     }
 
+    @Test("shell: a symlinked .zshrc stays a symlink and its target gets the line")
+    func shellSymlink() throws {
+        let env = try makeEnvironment()
+        let target = "\(env.home)/dotfiles-zshrc"
+        try "export A=1\n".write(toFile: target, atomically: true, encoding: .utf8)
+        try FileManager.default.createSymbolicLink(atPath: env.zshrc, withDestinationPath: target)
+        try ShellHookInstaller.install(env)
+        let attributes = try FileManager.default.attributesOfItem(atPath: env.zshrc)
+        #expect(attributes[.type] as? FileAttributeType == .typeSymbolicLink)
+        #expect(read(target).contains("# iNotch"))
+        try ShellHookInstaller.remove(env)
+        #expect(read(target) == "export A=1\n")
+    }
+
+    @Test("shell: the snippet decides by elapsed time, skips exec, and survives nounset")
+    func shellSnippetShape() throws {
+        let env = try makeEnvironment()
+        try ShellHookInstaller.install(env)
+        let snippet = read(ShellHookInstaller.snippetPath(env))
+        #expect(snippet.contains("EPOCHREALTIME - _NOTCH_START < delay"))
+        #expect(snippet.contains("(exec|exit|logout)"))
+        #expect(snippet.contains("${_NOTCH_WAITER:-}"))
+        #expect(snippet.contains("emulate -L zsh"))
+        #expect(snippet.contains("local first=\"${1%%$'\\n'*}\""))
+    }
+
     @Test("shell: a path with a space is quoted for the shell")
     func shellQuoting() throws {
         var env = try makeEnvironment()
@@ -147,5 +173,17 @@ struct InstallTests {
         #expect(!FileManager.default.fileExists(atPath: path))
 
         #expect(throws: InstallError.self) { try GitHookInstaller.installRepository(env, force: false, directory: env.home) }
+    }
+
+    @Test("git: a per repository install targets .git/hooks even while the global switch is on")
+    func gitRepositoryUnderGlobal() throws {
+        let env = try makeEnvironment()
+        let repo = "\(env.home)/repo"
+        try FileManager.default.createDirectory(atPath: repo, withIntermediateDirectories: true)
+        _ = Git.run(["init", "-q"], environment: env.gitEnvironment, directory: repo)
+        try GitHookInstaller.installGlobal(env)
+        #expect(try GitHookInstaller.repositoryHookPath(env, directory: repo).hasSuffix("/.git/hooks/pre-push"))
+        #expect(read("\(GitHookInstaller.globalFolder(env))/pre-commit").contains("--git-common-dir"))
+        try GitHookInstaller.removeGlobal(env)
     }
 }

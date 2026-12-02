@@ -37,7 +37,7 @@ but the project has not had its first public release. See
 | Volume and brightness HUD | A small indicator in the notch when volume or brightness changes. | In 0.1.0 |
 | File shelf | Drop files on the notch, drag them out again later. | In 0.1.0 |
 | Month calendar | Current month with navigation controls, today highlight, and a marker for the next event. Event data needs the bundled app and calendar permission. | In 0.1.0 |
-| Settings window | Settings in the status bar menu: switch each feature and each built in source on or off, see which permission is missing and jump to it, open at login. | In 0.1.0 |
+| Settings window | Settings in the status bar menu: switch each feature on or off, including terminal commands and git push, see which permission is missing and jump to it, connect Claude Code, open at login. | In 0.1.0 |
 
 What is not here: see [Out of scope for v1](#out-of-scope-for-v1).
 

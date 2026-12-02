@@ -160,18 +160,25 @@ struct SettingsView: View {
                 ForEach(NotchSettings.Feature.allCases) { feature in
                     FeatureRow(feature: feature, isOn: settings.binding(for: feature), status: status(for: feature))
                 }
-                Text("Live activities are always on. They are what the notch command talks to.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Section {
                 SourceToggle(
                     title: "Terminal commands",
                     detail: "Any command that runs longer than 10 seconds, and how it ended. zsh only; takes effect in new terminal windows.",
                     isOn: Binding(get: { state.shellInstalled }, set: { state.setShell($0) }),
                     error: state.sourceErrors["shell"]
                 )
+                SourceToggle(
+                    title: "git push",
+                    detail: "Every push in every repository, and whether it went through. Each repository's own hooks still run.",
+                    isOn: Binding(get: { state.gitStatus == .installed }, set: { state.setGit($0) }),
+                    error: state.sourceErrors["git"],
+                    disabledHint: gitDisabledHint
+                )
+                Text("Live activities are always on. They are what the notch command talks to.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section("Integrations") {
                 SourceToggle(
                     title: "Claude Code",
                     detail: "Each session as one activity: working, needs you, finished. Adds hooks to ~/.claude/settings.json.",
@@ -181,21 +188,6 @@ struct SettingsView: View {
                 if state.claudeInstalled {
                     Toggle("Play a sound when Claude needs you", isOn: Binding(get: { state.claudeSound }, set: { state.setClaudeSound($0) }))
                         .padding(.leading, 20)
-                }
-                SourceToggle(
-                    title: "git push",
-                    detail: "Every repository, through git's global hooks folder. Each repository's own hooks still run.",
-                    isOn: Binding(get: { state.gitStatus == .installed }, set: { state.setGit($0) }),
-                    error: state.sourceErrors["git"],
-                    disabledHint: gitDisabledHint
-                )
-            } header: {
-                Text("Built in sources")
-            } footer: {
-                if CommandLocator.isBareName(state.commandReference) {
-                    Text("The hooks run the notch command from your PATH.")
-                } else {
-                    Text("notch is not on your PATH, so the hooks use the copy inside the app at \(state.commandReference). If you move the app, switch them off and on again.")
                 }
             }
 
@@ -222,6 +214,12 @@ struct SettingsView: View {
                 }
                 if let path = state.cliPath, path.contains("/Contents/Helpers/") {
                     Text("Only the copy inside the app was found. Copy the link command above and run it in Terminal to put notch on your PATH.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                if !CommandLocator.isBareName(state.commandReference) {
+                    Text("notch is not on your PATH, so Terminal commands, git push and Claude Code call the copy inside the app. If you move the app, switch them off and on again.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

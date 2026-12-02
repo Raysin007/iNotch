@@ -228,9 +228,12 @@ Set `NOTCH_MIN_SECONDS` to change the threshold:
 export NOTCH_MIN_SECONDS=30
 ```
 
-How it works: a `preexec` hook starts a detached waiter that posts the activity
-only if the command is still running after the delay; the `precmd` hook either
-cancels the waiter or posts `done` or `fail` from the exit status
+How it works: a `preexec` hook notes the start time and starts a detached
+waiter that posts the activity after the delay. The `precmd` hook measures the
+elapsed time: under the delay it cancels the waiter, otherwise it posts `done`
+or `fail` from the exit status, in the background so a slow app never holds up
+the prompt. `exec`, `exit` and `logout` are skipped, since no prompt follows
+them. Only the first line of a multi-line command is used as the title
 ([zsh hook functions](https://zsh.sourceforge.io/Doc/Release/Functions.html#Hook-Functions)).
 
 #### `notch install claude [--sound]`
