@@ -30,6 +30,11 @@ let package = Package(
             path: "Sources/NotchCLI"
         ),
         .testTarget(
+            name: "NotchAppTests",
+            dependencies: ["NotchApp", "NotchProtocol"],
+            path: "Tests/NotchAppTests"
+        ),
+        .testTarget(
             name: "NotchProtocolTests",
             dependencies: ["NotchProtocol"],
             path: "Tests/NotchProtocolTests"
