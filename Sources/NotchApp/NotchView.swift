@@ -8,51 +8,64 @@ struct NotchView: View {
 
     var body: some View {
         let presentation = model.presentation
+        let shape = NotchShape(topRadius: model.topRadius, bottomRadius: model.bottomRadius)
 
-        ZStack(alignment: .top) {
-            NotchShape(topRadius: model.topRadius, bottomRadius: model.bottomRadius)
-                .fill(NotchTheme.surface)
-                .shadow(
-                    color: presentation == .closed ? .clear : NotchTheme.shadow,
-                    radius: 14,
-                    y: 8
-                )
-
-            switch presentation {
-            case .closed:
-                EmptyView()
-
-            case .compact:
-                if let content = model.compactContent {
-                    CompactWingsView(model: model, content: content)
-                        .transition(.opacity)
-                }
-
-            case .alert:
-                if let alert = model.alert {
-                    ActivityAlertView(activity: alert)
-                        .padding(.top, model.notchSize.height)
-                        .padding(.horizontal, model.topRadius + NotchTheme.Spacing.s3)
-                        .frame(width: model.alertSize.width, height: model.alertSize.height)
-                        .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .top)))
-                }
-
-            case .open:
-                OpenContentView(model: model)
-                    // Keep content clear of the physical notch and the side curves.
-                    .padding(.top, model.notchSize.height + NotchTheme.Spacing.s2)
-                    .padding(.horizontal, model.topRadius + NotchTheme.Spacing.s3)
-                    .padding(.bottom, NotchTheme.Spacing.s4)
-                    .frame(width: model.openSize.width, height: model.openSize.height)
-                    .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .top)))
+        // The content sits in an overlay so it can never change the size of the
+        // shape: the shape is sized only by the frame below, and the content is
+        // clipped to it while the spring animates. The shadow is applied after
+        // the clip so it still falls outside the shape.
+        shape
+            .fill(NotchTheme.surface)
+            .overlay(alignment: .top) {
+                content(for: presentation)
             }
+            .frame(width: model.currentSize.width, height: model.currentSize.height, alignment: .top)
+            .clipShape(shape)
+            .shadow(
+                color: presentation == .closed ? .clear : NotchTheme.shadow,
+                radius: 14,
+                y: 8
+            )
+            // Pin to the top centre of the (larger) transparent panel.
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .animation(NotchTheme.spring, value: presentation)
+            .animation(NotchTheme.spring, value: model.notchSize)
+    }
+
+    /// Each presentation's content is laid out at that presentation's own size,
+    /// top aligned, so it does not move while the shape grows around it.
+    @ViewBuilder
+    private func content(for presentation: NotchViewModel.Presentation) -> some View {
+        switch presentation {
+        case .closed:
+            EmptyView()
+
+        case .compact:
+            if let content = model.compactContent {
+                CompactWingsView(model: model, content: content)
+                    .frame(width: model.compactSize.width, height: model.compactSize.height, alignment: .top)
+                    .transition(.opacity)
+            }
+
+        case .alert:
+            if let alert = model.alert {
+                ActivityAlertView(activity: alert)
+                    .padding(.top, model.notchSize.height)
+                    .padding(.horizontal, model.topRadius + NotchTheme.Spacing.s3)
+                    .padding(.bottom, NotchTheme.Spacing.s2)
+                    .frame(width: model.alertSize.width, height: model.alertSize.height, alignment: .top)
+                    .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .top)))
+            }
+
+        case .open:
+            OpenContentView(model: model)
+                // Keep content clear of the physical notch and the side curves.
+                .padding(.top, model.notchSize.height + NotchTheme.Spacing.s2)
+                .padding(.horizontal, model.topRadius + NotchTheme.Spacing.s3)
+                .padding(.bottom, NotchTheme.Spacing.s4)
+                .frame(width: model.openSize.width, height: model.openSize.height, alignment: .top)
+                .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .top)))
         }
-        .frame(width: model.currentSize.width, height: model.currentSize.height)
-        .clipped(antialiased: false)
-        // Pin to the top centre of the (larger) transparent panel.
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .animation(NotchTheme.spring, value: presentation)
-        .animation(NotchTheme.spring, value: model.notchSize)
     }
 }
 
