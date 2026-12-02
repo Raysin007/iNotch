@@ -25,6 +25,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
 
     public func applicationWillTerminate(_ notification: Notification) {
         services?.stop()
+        NotchTerminalSession.shared.stop()
     }
 
     /// `notch://...` links. Only arrives when the app runs from a bundle whose

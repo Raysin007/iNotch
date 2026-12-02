@@ -12,6 +12,11 @@ let package = Package(
         // The command line tool that posts live activities to the app.
         .executable(name: "notch", targets: ["NotchCLI"]),
     ],
+    dependencies: [
+        // Terminal emulator for the notch terminal. MIT licence:
+        // https://github.com/migueldeicaza/SwiftTerm/blob/main/LICENSE
+        .package(url: "https://github.com/migueldeicaza/SwiftTerm.git", from: "1.99.5"),
+    ],
     targets: [
         // Types shared by the app and the CLI: the activity model and the
         // wire protocol spoken over the local socket.
@@ -28,7 +33,11 @@ let package = Package(
         // Everything the app does, as a library so tests can import it.
         .target(
             name: "NotchCore",
-            dependencies: ["NotchProtocol", "NotchInstall"],
+            dependencies: [
+                "NotchProtocol",
+                "NotchInstall",
+                .product(name: "SwiftTerm", package: "SwiftTerm"),
+            ],
             path: "Sources/NotchCore"
         ),
         // The thin executable: one file that starts NSApplication.

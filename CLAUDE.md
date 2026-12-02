@@ -48,6 +48,11 @@ URL scheme or local socket feeding an activity queue in the app.
    (bundle only). Terminal commands and git push (every repository) are switches in
    Features; Claude Code sits under Integrations. Each switch installs or removes its hook. Built and unit tested; the
    installers checked end to end from a shell; the window not yet opened by eye
+8. Terminal in the notch: home and terminal icons in the top left of the open notch.
+   SwiftTerm runs the user's login shell; the panel may become key only while the
+   terminal tab shows (hover never takes the keyboard); stays open while typing,
+   closes after a click elsewhere. Shell run, output, exit and restart unit tested;
+   the look, typing, Cmd-C/V and focus hand back not yet checked by eye
 
 ## Explicitly out of scope for v1
 Mirror, games, weather, habit trackers, clipboard manager, notes, teleprompter,
@@ -59,7 +64,9 @@ machines, iPhone companion, activity history, team channels.
 
 ## Current code
 ```
-Package.swift                    targets: NotchProtocol (lib), NotchInstall (lib), NotchCore (lib),
+Package.swift                    one dependency: SwiftTerm (MIT, terminal emulator, notice copied into the
+                                 bundle by Scripts/bundle.sh)
+                                 targets: NotchProtocol (lib), NotchInstall (lib), NotchCore (lib),
                                  NotchApp (exec), NotchCLI (exec, product "notch"),
                                  NotchAppTests, NotchProtocolTests
 Sources/NotchInstall/            hook installers shared by the CLI and the settings window:
@@ -92,6 +99,8 @@ Sources/NotchCore/               everything else, a library so tests can import 
   Shelf/                 step 4: ShelfStore (shelf.json), ShelfDragSource (AppKit drag out),
                          ShelfThumbnails (Quick Look), views incl. ShelfDropTarget
   Calendar/              step 5: CalendarService (EventKit), CalendarSelection, MeetingLinkDetector, views
+  Terminal/              step 8: NotchTerminalSession (owns the SwiftTerm view and the login shell for
+                         the app's life), TerminalViews (NotchTerminalPanel, host view, NotchTabBar)
   Settings/              step 7: NotchSettings (UserDefaults backed switches), SettingsWindow
                          (NSWindow + SwiftUI Form, system look rather than the notch theme)
 Sources/NotchCLI/        the `notch` command: main, CLIArguments, CLICommands, RunCommand, NotchClient, Usage,
@@ -163,7 +172,9 @@ How it works:
 
 ## Immediate task
 Hands-on checks the user must do at the Mac (nothing here can be seen from a shell):
-0. Status bar icon > Settings: toggles switch features live; the window reads well.
+0. Open the notch, click the terminal icon (top left), type `ls`, run `htop` or `vim`,
+   try Cmd-C / Cmd-V, click outside: the notch closes and typing goes back to the app.
+   Status bar icon > Settings: toggles switch features live; the window reads well.
    `notch timer 1m Tea --sound`, `notch wait "Needs you" --sound`, a `--url` click.
 1. Shape lines up with the notch, opens on hover, closes on leave, menu bar items
    beside the notch stay clickable while closed.

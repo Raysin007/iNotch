@@ -49,6 +49,11 @@ echo "==> Assembling $APP"
 rm -rf "$APP" "$LEGACY_APP"
 mkdir -p "$CONTENTS/MacOS" "$CONTENTS/Helpers" "$CONTENTS/Resources"
 
+# Third party notices. SwiftTerm (MIT) is linked into the app, and the MIT
+# licence asks that its copyright notice ship with every copy.
+mkdir -p "$CONTENTS/Resources/ThirdPartyLicenses"
+cp "$ROOT/.build/checkouts/SwiftTerm/LICENSE" "$CONTENTS/Resources/ThirdPartyLicenses/SwiftTerm.txt"
+
 cp "$BIN_DIR/NotchApp" "$CONTENTS/MacOS/NotchApp"
 cp "$BIN_DIR/notch" "$CONTENTS/Helpers/notch"
 chmod +x "$CONTENTS/MacOS/NotchApp" "$CONTENTS/Helpers/notch"

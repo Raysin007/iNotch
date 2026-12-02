@@ -26,6 +26,11 @@ First public version. Nothing has shipped before this.
 - `notch timer 25m "Focus"`: countdowns the app runs on its own.
 - Built in sources with `notch install shell`, `notch install claude` and
   `notch install git`, each with an `uninstall`.
+- A terminal inside the notch: home and terminal icons in the top left of the
+  open notch switch between the usual layout and a full shell, drawn by
+  SwiftTerm (MIT). The shell keeps running while the notch is closed; Cmd-C,
+  Cmd-V, Cmd-A and Cmd-K work; the notch stays open while you type and closes
+  when you click elsewhere.
 - Settings window from the status bar menu: feature switches with permission
   status and a button to the right System Settings pane, switches for the
   built in sources (git for every repository through a global hooks folder

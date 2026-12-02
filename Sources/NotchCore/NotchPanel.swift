@@ -30,9 +30,24 @@ final class NotchPanel: NSPanel {
         ignoresMouseEvents = true
     }
 
-    // The notch should never steal keyboard focus from the app the user is working in.
-    override var canBecomeKey: Bool { false }
+    /// True only while the terminal tab shows. Then a click in the terminal,
+    /// or on its tab, gives the panel the keyboard. The rest of the time the
+    /// notch never steals keyboard focus from the app the user is working in.
+    /// `.nonactivatingPanel` lets it take keys without bringing iNotch to the
+    /// front, so the menu bar and the other app stay as they were.
+    var allowsKey = false
+
+    override var canBecomeKey: Bool { allowsKey }
     override var canBecomeMain: Bool { false }
+
+    /// Clipboard and clear shortcuts for the notch terminal, which has no Edit
+    /// menu to get them from.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if event.type == .keyDown, let terminal = firstResponder as? NotchTerminalView, terminal.handleShortcut(event) {
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
+    }
 
     // AppKit normally pushes windows below the menu bar. We want to sit on top of it.
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {

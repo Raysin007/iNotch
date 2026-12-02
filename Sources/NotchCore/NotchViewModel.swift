@@ -38,6 +38,21 @@ final class NotchViewModel: ObservableObject {
     @Published var eventDays: Set<Date> = []
     @Published var calendarStatus: FeatureStatus = .idle
 
+    // MARK: Open notch tabs
+
+    /// What the open notch shows. Home is the original layout.
+    enum OpenTab: Equatable {
+        case home
+        case terminal
+    }
+
+    /// Kept while the notch closes, so it opens again where the user left it.
+    @Published var openTab: OpenTab = .home
+    /// True while the notch panel holds the keyboard for the terminal. The
+    /// notch then stays open when the pointer leaves, until the user clicks
+    /// somewhere else.
+    @Published var isTerminalFocused = false
+
     // MARK: Presentation
 
     /// Every state the shape can be in, from smallest to largest.

@@ -5,12 +5,15 @@ change the code. File names refer to `Sources/`.
 
 ## Targets
 
-`Package.swift` defines four modules and two test targets.
+`Package.swift` defines five modules and two test targets, and one outside
+package: [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) (MIT), the
+terminal emulator behind the notch terminal.
 
 | Target | Kind | What |
 | --- | --- | --- |
 | `NotchProtocol` | library | `Activity`, `Request`, `Response`, NDJSON coding, socket path. Shared by the app and the CLI. |
-| `NotchCore` | library | The whole app. A library so tests can `@testable import` it. |
+| `NotchInstall` | library | The hook installers for terminal commands, git push and Claude Code. Shared by the settings window and the CLI. |
+| `NotchCore` | library | The whole app. A library so tests can `@testable import` it. Depends on SwiftTerm. |
 | `NotchApp` | executable | One file that starts `NSApplication` with `AppDelegate`. |
 | `NotchCLI` | executable, product `notch` | The command line tool. Depends on `NotchProtocol` only. |
 | `NotchAppTests`, `NotchProtocolTests` | tests | swift-testing suites. |
@@ -21,9 +24,22 @@ There is no Xcode project. Everything builds with `swift build`.
 
 `NotchPanel.swift` is a transparent `NSPanel`: `.borderless` and
 `.nonactivatingPanel`, level `mainMenu + 3` so it sits above the menu bar,
-joins all Spaces, never becomes key or main, and overrides
+joins all Spaces, never becomes main, and overrides
 `constrainFrameRect(_:to:)` because AppKit would otherwise push it below the
 menu bar. `hasShadow` is off; SwiftUI draws the shadow so it follows the shape.
+
+It becomes key only for the terminal. `allowsKey` is true while the open notch
+shows the terminal tab, so clicking the terminal icon or inside the terminal
+gives it the keyboard. Because the panel is `.nonactivatingPanel`, iNotch does
+not come to the front and the menu bar keeps the other app's menus. Hovering
+never takes the keyboard. While the panel is key the notch does not close on
+pointer exit; when the user clicks elsewhere the panel resigns key and the
+usual close runs. Leaving the terminal tab orders the panel out and back in,
+which hands the keyboard back to the app that had it.
+
+The terminal itself lives in `NotchTerminalSession`, which owns the SwiftTerm
+view and the shell for the life of the app. The SwiftUI tab only borrows the
+view, so closing the notch never ends a running command.
 
 The panel is always the size of the open state plus a 40 point margin for the
 shadow. It does not resize when the notch opens; the SwiftUI shape inside it

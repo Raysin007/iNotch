@@ -102,6 +102,10 @@ enum NotchTheme {
         static let seekBar: CGFloat = 16
         /// How many activity rows the open notch lists before the rest is hidden.
         static let maxActivityRows = 3
+        /// The home and terminal icons in the top left of the open notch.
+        static let tabButton: CGFloat = 24
+        /// Text size in the notch terminal. 11pt fits about 90 columns by 15 rows.
+        static let terminalFontSize: CGFloat = 11
     }
 
     // MARK: Shadow under the shape when it is not closed

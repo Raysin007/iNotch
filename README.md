@@ -36,6 +36,7 @@ but the project has not had its first public release. See
 | Now playing | Music and Spotify, read through Apple events. Title, artist, artwork and play controls in the open notch. | In 0.1.0, deliberately small |
 | Volume and brightness HUD | A small indicator in the notch when volume or brightness changes. | In 0.1.0 |
 | File shelf | Drop files on the notch, drag them out again later. | In 0.1.0 |
+| Terminal in the notch | A home icon and a terminal icon sit in the top left of the open notch. The terminal is a full shell (your login shell, colours, vim and htop work) that keeps running while the notch is closed. | In 0.1.0 |
 | Month calendar | Current month with navigation controls, today highlight, and a marker for the next event. Event data needs the bundled app and calendar permission. | In 0.1.0 |
 | Settings window | Settings in the status bar menu: switch each feature on or off, including terminal commands and git push, see which permission is missing and jump to it, connect Claude Code, open at login. | In 0.1.0 |
 
@@ -242,4 +243,8 @@ LICENSE file and the code is not yet licensed for reuse. The code is original;
 nothing is copied from GPL notch apps.
 
 ## Credits
+
+- [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) by Miguel de Icaza
+  draws and runs the terminal in the notch. MIT licence; the notice ships in
+  `iNotch.app/Contents/Resources/ThirdPartyLicenses`.
 

@@ -13,6 +13,7 @@ final class NotchController {
     private var screenObserver: NSObjectProtocol?
     private var closeTask: Task<Void, Never>?
     private var modelSubscription: AnyCancellable?
+    private var keyObservers: [NSObjectProtocol] = []
 
     /// Transparent margin around the open shape, so its shadow is not clipped.
     private let panelMargin: CGFloat = 40
@@ -44,7 +45,46 @@ final class NotchController {
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
                 self?.syncPanelInteractivity()
+                self?.syncKeyboard()
             }
+    }
+
+    /// Lets the panel take the keyboard only while the terminal shows, and
+    /// hands it back as soon as the terminal is not on screen.
+    private func syncKeyboard() {
+        guard let panel else { return }
+        let wantsKeys = model.isOpen && model.openTab == .terminal
+        guard panel.allowsKey != wantsKeys else { return }
+        panel.allowsKey = wantsKeys
+        if !wantsKeys, panel.isKeyWindow {
+            // Ordering the key window out makes macOS give the keyboard back
+            // to the app that had it. The panel comes straight back.
+            panel.orderOut(nil)
+            panel.orderFrontRegardless()
+        }
+    }
+
+    private func observeKeyStatus(of panel: NSPanel) {
+        let center = NotificationCenter.default
+        keyObservers.append(center.addObserver(forName: NSWindow.didBecomeKeyNotification, object: panel, queue: .main) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, !self.model.isTerminalFocused else { return }
+                self.model.isTerminalFocused = true
+                NotchLog.debug("terminal", "has the keyboard")
+            }
+        })
+        keyObservers.append(center.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.model.isTerminalFocused else { return }
+                self.model.isTerminalFocused = false
+                NotchLog.debug("terminal", "gave the keyboard back")
+                // The user clicked somewhere else. Close if the pointer is
+                // already outside, as a plain hover would have.
+                if let openRect = self.openRect, !openRect.contains(NSEvent.mouseLocation) {
+                    self.scheduleClose()
+                }
+            }
+        })
     }
 
     // MARK: - Panel
@@ -74,6 +114,7 @@ final class NotchController {
             panel.setFrame(frame, display: true)
             panel.orderFrontRegardless()
             self.panel = panel
+            observeKeyStatus(of: panel)
         }
     }
 
@@ -171,6 +212,12 @@ final class NotchController {
 
             // The pointer may have come back without us seeing an event for it.
             if let openRect = self.openRect, openRect.contains(NSEvent.mouseLocation) {
+                self.closeTask = nil
+                return
+            }
+            // Someone is typing in the terminal. Stay open until they click
+            // elsewhere; the resign key observer closes it then.
+            if self.model.isTerminalFocused {
                 self.closeTask = nil
                 return
             }

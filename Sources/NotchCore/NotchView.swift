@@ -58,13 +58,24 @@ struct NotchView: View {
             }
 
         case .open:
-            OpenContentView(model: model)
-                // Keep content clear of the physical notch and the side curves.
-                .padding(.top, model.notchSize.height + NotchTheme.Spacing.s2)
-                .padding(.horizontal, model.topRadius + NotchTheme.Spacing.s3)
-                .padding(.bottom, NotchTheme.Spacing.s4)
-                .frame(width: model.openSize.width, height: model.openSize.height, alignment: .top)
-                .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .top)))
+            Group {
+                switch model.openTab {
+                case .home: OpenContentView(model: model)
+                case .terminal: NotchTerminalPanel()
+                }
+            }
+            // Keep content clear of the physical notch and the side curves.
+            .padding(.top, model.notchSize.height + NotchTheme.Spacing.s2)
+            .padding(.horizontal, model.topRadius + NotchTheme.Spacing.s3)
+            .padding(.bottom, NotchTheme.Spacing.s4)
+            .frame(width: model.openSize.width, height: model.openSize.height, alignment: .top)
+            // The tabs sit in the menu bar strip, left of the physical notch.
+            .overlay(alignment: .topLeading) {
+                NotchTabBar(model: model)
+                    .frame(height: model.notchSize.height)
+                    .padding(.leading, model.topRadius + NotchTheme.Spacing.s3)
+            }
+            .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .top)))
         }
     }
 }
