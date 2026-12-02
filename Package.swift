@@ -19,9 +19,16 @@ let package = Package(
             name: "NotchProtocol",
             path: "Sources/NotchProtocol"
         ),
+        // Everything the app does, as a library so tests can import it.
+        .target(
+            name: "NotchCore",
+            dependencies: ["NotchProtocol"],
+            path: "Sources/NotchCore"
+        ),
+        // The thin executable: one file that starts NSApplication.
         .executableTarget(
             name: "NotchApp",
-            dependencies: ["NotchProtocol"],
+            dependencies: ["NotchCore"],
             path: "Sources/NotchApp"
         ),
         .executableTarget(
@@ -31,7 +38,7 @@ let package = Package(
         ),
         .testTarget(
             name: "NotchAppTests",
-            dependencies: ["NotchApp", "NotchProtocol"],
+            dependencies: ["NotchCore", "NotchProtocol"],
             path: "Tests/NotchAppTests"
         ),
         .testTarget(

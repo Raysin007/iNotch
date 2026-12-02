@@ -1,7 +1,7 @@
 import Foundation
 import NotchProtocol
 import Testing
-@testable import NotchApp
+@testable import NotchCore
 
 @Suite("View model presentation")
 @MainActor

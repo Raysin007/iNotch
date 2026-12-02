@@ -1,4 +1,5 @@
 import AppKit
+import NotchCore
 
 // Entry point. The app runs as an accessory: no Dock icon, no main menu,
 // only the notch panel and a small status bar item.

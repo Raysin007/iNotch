@@ -1,12 +1,18 @@
 import AppKit
 
+/// Swift note: `public` makes a type visible to other modules. The thin
+/// `NotchApp` executable lives in its own module and only needs this one type.
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+public final class AppDelegate: NSObject, NSApplicationDelegate {
     private let controller = NotchController()
     private var services: NotchServices?
     private var statusItem: NSStatusItem?
 
-    func applicationDidFinishLaunching(_ notification: Notification) {
+    public override init() {
+        super.init()
+    }
+
+    public func applicationDidFinishLaunching(_ notification: Notification) {
         controller.start()
 
         let services = NotchServices(model: controller.model)
@@ -16,13 +22,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         installStatusItem()
     }
 
-    func applicationWillTerminate(_ notification: Notification) {
+    public func applicationWillTerminate(_ notification: Notification) {
         services?.stop()
     }
 
     /// `notch://...` links. Only arrives when the app runs from a bundle whose
     /// Info.plist declares the scheme (see Scripts/bundle.sh).
-    func application(_ application: NSApplication, open urls: [URL]) {
+    public func application(_ application: NSApplication, open urls: [URL]) {
         guard let services else { return }
         ActivityURLHandler.handle(urls, store: services.activityStore)
     }

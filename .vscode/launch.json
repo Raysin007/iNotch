@@ -19,6 +19,26 @@
             "target": "NotchApp",
             "configuration": "release",
             "preLaunchTask": "swift: Build Release NotchApp"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:notch-app}",
+            "name": "Debug notch",
+            "target": "notch",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug notch"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:notch-app}",
+            "name": "Release notch",
+            "target": "notch",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release notch"
         }
     ]
 }

@@ -45,18 +45,36 @@ screen recorder, color picker, notification quick-reply, AI features.
 Hosted integrations (GitHub, Vercel, CI), activities relayed from remote
 machines, iPhone companion, activity history, team channels.
 
-## Current code (step 1)
+## Current code
 ```
-Package.swift                    executable target NotchApp, macOS 14
+Package.swift                    targets: NotchProtocol (lib), NotchCore (lib),
+                                 NotchApp (exec), NotchCLI (exec, product "notch"),
+                                 NotchAppTests, NotchProtocolTests
+Sources/NotchProtocol/           shared by app and CLI
+  Activity.swift         Activity + ActivityState (Codable)
+  Messages.swift         Request / Response wire types, WireCoding (NDJSON)
+  SocketPath.swift       socket location, NOTCH_SOCKET override, support dir
 Sources/NotchApp/
   NotchAppMain.swift     @main entry, NSApplication setup, accessory activation policy
-  AppDelegate.swift      starts NotchController, status bar item with Quit
+Sources/NotchCore/               everything else, a library so tests can import it
+  AppDelegate.swift      starts NotchController and NotchServices, status bar item, URL handler
   NotchController.swift  owns the panel, pointer tracking, open/close logic
   NotchGeometry.swift    notch size and position from NSScreen
   NotchPanel.swift       borderless NSPanel above the menu bar
-  NotchViewModel.swift   ObservableObject shared with SwiftUI
+  NotchViewModel.swift   state machine: Presentation (closed/compact/alert/open), sizes
+  NotchModels.swift      HUDState, NowPlayingInfo, ShelfItem, CalendarEvent, FeatureStatus
   NotchShape.swift       animatable notch outline (Shape)
-  NotchView.swift        SwiftUI root view, placeholder open content
+  NotchView.swift        root view, compact wings, alert, open layout
+  NotchServices.swift    creates and starts every feature service
+  NotchLog.swift         os.Logger plus stderr when NOTCH_DEBUG=1
+  Theme/NotchTheme.swift colours, spacing (base 4), radii, fonts, sizes, motion,
+                         Local (stand-in for @State), button styles, progress bar, card, hint
+  Activities/            step 2: ActivityStore, ActivityServer (unix socket), URL handler, views
+  Media/                 step 3: NowPlayingService and views
+  HUD/                   step 3: HUDMonitor (volume, brightness) and views
+  Shelf/                 step 4: ShelfStore and views
+  Calendar/              step 5: CalendarService and views
+Sources/NotchCLI/        the `notch` command
 ```
 
 How it works:
