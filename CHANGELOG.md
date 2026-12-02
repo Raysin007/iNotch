@@ -1,0 +1,43 @@
+# Changelog
+
+All notable changes to Notch are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] - Unreleased
+
+First public version. Nothing has shipped before this.
+
+### Added
+
+- Notch shell: a shape that sits over the physical notch, opens on hover,
+  closes on leave, with a spring animation. Fallback pill on screens without a
+  notch. Repositions when displays change. Status bar item with Quit.
+- The `notch` command: `push`, `update`, `done`, `fail`, `remove`, `clear`,
+  `list`, `ping`, `run`, plus `--help` and `--version`. Prints the activity id
+  on `push` so scripts can keep it.
+- Live activities: a compact pill either side of the notch while something
+  runs, a banner under the notch when it finishes or fails, optional sound,
+  and a list in the open notch.
+- Local Unix socket with a one JSON line per request protocol (version 1).
+  `NOTCH_SOCKET` overrides the socket path.
+- `notch://` URL scheme, available from the bundled app.
+- Now playing for Music and Spotify through Apple events, with play controls.
+- Volume and brightness HUD.
+- File shelf: drop files on the notch, drag them back out.
+- Next calendar event with a Join button for video calls (bundled app only).
+- `Scripts/bundle.sh` to build `dist/Notch.app` with the CLI inside, and
+  `Scripts/release.sh` to zip it and print the release steps.
+- Homebrew cask template under `packaging/homebrew`.
+- Documentation: CLI reference, protocol, plugin guide, install guide,
+  architecture notes, launch checklist, and copyable examples.
+
+### Known limitations
+
+- The app is ad hoc signed, not notarised. macOS 15 and later block the first
+  launch until you click Open Anyway in System Settings.
+- Now playing covers Music and Spotify only. Apple's MediaRemote framework is
+  blocked for third party apps since macOS 15.4, so other players are not read.
+- Brightness has no public API on Apple Silicon. The HUD uses a private
+  framework and does nothing if that stops working.
+- No licence chosen yet, so no LICENSE file in this version.
