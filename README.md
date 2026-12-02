@@ -1,6 +1,6 @@
-# Notch
+# iNotch
 
-Notch turns the MacBook notch into a live status surface, the way the iPhone
+iNotch turns the MacBook notch into a live status surface, the way the iPhone
 Dynamic Island shows what is going on right now. The part that makes it
 different: anything on your Mac can post to it. A deploy script, a long build,
 a git push, an AI coding agent. Two commands are enough:
