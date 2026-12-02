@@ -13,7 +13,7 @@ import os
 enum NotchLog {
     static let subsystem = "com.notchapp"
 
-    nonisolated(unsafe) private static let debugToStderr =
+    private static let debugToStderr =
         ProcessInfo.processInfo.environment["NOTCH_DEBUG"] == "1"
 
     static func logger(_ category: String) -> Logger {

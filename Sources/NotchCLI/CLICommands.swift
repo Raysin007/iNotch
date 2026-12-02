@@ -102,7 +102,9 @@ enum NotchCLI {
             let request = Request(
                 command: name == "done" ? .done : .fail,
                 id: parsed.options["id"],
-                title: words.first,
+                // The title is positional, but --title is accepted too so the
+                // flag works the same way it does for push and update.
+                title: words.first ?? parsed.options["title"],
                 subtitle: parsed.options["subtitle"],
                 source: parsed.options["source"],
                 sound: parsed.has("sound") ? true : nil,
