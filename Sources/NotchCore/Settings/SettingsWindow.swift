@@ -1,4 +1,5 @@
 import AppKit
+import NotchInstall
 import ServiceManagement
 import SwiftUI
 
@@ -45,13 +46,19 @@ final class SettingsWindowController {
 
 /// Facts the window shows that live outside the app: which sources are
 /// installed, where the command line tool is, whether login launch is on.
-/// Refreshed each time the window opens.
+/// Refreshed each time the window opens and after every switch.
 @MainActor
 final class SettingsState: ObservableObject {
     @Published var shellInstalled = false
     @Published var claudeInstalled = false
+    @Published var claudeSound = false
+    @Published var gitStatus: GitHookInstaller.GlobalStatus = .notInstalled
+    /// The last error per source ("shell", "claude", "git"), shown under its row.
+    @Published var sourceErrors: [String: String] = [:]
     @Published var launchAtLogin = false
     @Published var cliPath: String?
+    /// How the hooks spell the tool: `notch`, or a quoted path into the bundle.
+    @Published var commandReference = "notch"
 
     /// Login items need a real app bundle, which `swift build` does not make.
     var isBundled: Bool { Bundle.main.bundleURL.pathExtension == "app" }
@@ -60,14 +67,55 @@ final class SettingsState: ObservableObject {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "development build"
     }
 
+    /// The installers' view of the world, worked out fresh each time so a
+    /// Homebrew install made while the window is open is picked up.
+    private var environment: InstallEnvironment {
+        InstallEnvironment.detect(executable: Self.bundledCLI)
+    }
+
     func refresh() {
-        let home = FileManager.default.homeDirectoryForCurrentUser.path
-        let zshrc = (try? String(contentsOfFile: "\(home)/.zshrc", encoding: .utf8)) ?? ""
-        shellInstalled = zshrc.contains("# iNotch")
-        let claude = (try? String(contentsOfFile: "\(home)/.claude/settings.json", encoding: .utf8)) ?? ""
-        claudeInstalled = claude.contains("notch hook claude")
+        let env = environment
+        commandReference = env.command
+        shellInstalled = ShellHookInstaller.isInstalled(env)
+        let claude = ClaudeHookInstaller.status(env)
+        claudeInstalled = claude.installed
+        claudeSound = claude.sound
+        gitStatus = GitHookInstaller.globalStatus(env)
         launchAtLogin = isBundled && SMAppService.mainApp.status == .enabled
         cliPath = Self.findCLI()
+    }
+
+    // MARK: Sources
+
+    func setShell(_ on: Bool) {
+        perform("shell") { env in on ? try ShellHookInstaller.install(env) : try ShellHookInstaller.remove(env) }
+    }
+
+    func setClaude(_ on: Bool) {
+        perform("claude") { env in
+            on ? try ClaudeHookInstaller.install(env, sound: self.claudeSound) : try ClaudeHookInstaller.remove(env)
+        }
+    }
+
+    /// Rewrites the Claude hooks with or without `--sound`.
+    func setClaudeSound(_ on: Bool) {
+        perform("claude") { env in try ClaudeHookInstaller.install(env, sound: on) }
+    }
+
+    func setGit(_ on: Bool) {
+        perform("git") { env in on ? try GitHookInstaller.installGlobal(env) : try GitHookInstaller.removeGlobal(env) }
+    }
+
+    private func perform(_ key: String, _ work: (InstallEnvironment) throws -> InstallReport) {
+        do {
+            let report = try work(environment)
+            sourceErrors[key] = nil
+            NotchLog.debug("settings", "\(key): \(report.lines.first ?? "")")
+        } catch {
+            sourceErrors[key] = error.localizedDescription
+            NotchLog.error("settings", "\(key): \(error.localizedDescription)")
+        }
+        refresh()
     }
 
     func setLaunchAtLogin(_ on: Bool) {
@@ -82,14 +130,19 @@ final class SettingsState: ObservableObject {
         launchAtLogin = SMAppService.mainApp.status == .enabled
     }
 
+    /// The copy of the tool inside the app bundle, when running from one.
+    static var bundledCLI: URL? {
+        let url = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/notch")
+        return FileManager.default.isExecutableFile(atPath: url.path) ? url : nil
+    }
+
     /// The `notch` tool a terminal would find, else the copy inside the bundle.
     private static func findCLI() -> String? {
-        let candidates = ["/opt/homebrew/bin/notch", "/usr/local/bin/notch"]
+        let candidates = CommandLocator.usualFolders.map { "\($0)/notch" }
         if let found = candidates.first(where: { FileManager.default.isExecutableFile(atPath: $0) }) {
             return found
         }
-        let bundled = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/notch").path
-        return FileManager.default.isExecutableFile(atPath: bundled) ? bundled : nil
+        return bundledCLI?.path
     }
 }
 
@@ -112,25 +165,38 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Section("Built in sources") {
-                SourceRow(
+            Section {
+                SourceToggle(
                     title: "Terminal commands",
-                    detail: "Shows any command that runs longer than 10 seconds. zsh only.",
-                    installed: state.shellInstalled,
-                    command: "notch install shell"
+                    detail: "Any command that runs longer than 10 seconds, and how it ended. zsh only; takes effect in new terminal windows.",
+                    isOn: Binding(get: { state.shellInstalled }, set: { state.setShell($0) }),
+                    error: state.sourceErrors["shell"]
                 )
-                SourceRow(
+                SourceToggle(
                     title: "Claude Code",
-                    detail: "Working, needs you, finished, one activity per session.",
-                    installed: state.claudeInstalled,
-                    command: "notch install claude"
+                    detail: "Each session as one activity: working, needs you, finished. Adds hooks to ~/.claude/settings.json.",
+                    isOn: Binding(get: { state.claudeInstalled }, set: { state.setClaude($0) }),
+                    error: state.sourceErrors["claude"]
                 )
-                SourceRow(
+                if state.claudeInstalled {
+                    Toggle("Play a sound when Claude needs you", isOn: Binding(get: { state.claudeSound }, set: { state.setClaudeSound($0) }))
+                        .padding(.leading, 20)
+                }
+                SourceToggle(
                     title: "git push",
-                    detail: "Per repository. Run this inside the repository.",
-                    installed: nil,
-                    command: "notch install git"
+                    detail: "Every repository, through git's global hooks folder. Each repository's own hooks still run.",
+                    isOn: Binding(get: { state.gitStatus == .installed }, set: { state.setGit($0) }),
+                    error: state.sourceErrors["git"],
+                    disabledHint: gitDisabledHint
                 )
+            } header: {
+                Text("Built in sources")
+            } footer: {
+                if CommandLocator.isBareName(state.commandReference) {
+                    Text("The hooks run the notch command from your PATH.")
+                } else {
+                    Text("notch is not on your PATH, so the hooks use the copy inside the app at \(state.commandReference). If you move the app, switch them off and on again.")
+                }
             }
 
             Section("General") {
@@ -165,6 +231,14 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .frame(minWidth: 460, minHeight: 500)
+    }
+
+    /// Why the git switch is off limits, when another tool owns the hooks path.
+    private var gitDisabledHint: String? {
+        if case .otherHooksPath(let other) = state.gitStatus {
+            return "git's global core.hooksPath is already set to \(other). Run notch install git inside a repository instead."
+        }
+        return nil
     }
 
     /// The permission or availability state for the features that have one.
@@ -218,32 +292,29 @@ private struct FeatureRow: View {
     }
 }
 
-private struct SourceRow: View {
+/// A source switch: title, what it does, and any error from the last attempt.
+private struct SourceToggle: View {
     let title: String
     let detail: String
-    /// Nil when the app cannot tell, as with per repository git hooks.
-    let installed: Bool?
-    let command: String
+    @Binding var isOn: Bool
+    var error: String?
+    var disabledHint: String?
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
+        Toggle(isOn: $isOn) {
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(title)
-                    if let installed {
-                        Text(installed ? "Installed" : "Not installed")
-                            .font(.caption2.weight(.medium))
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 1)
-                            .background(installed ? Color.green.opacity(0.2) : Color.secondary.opacity(0.15), in: Capsule())
-                    }
-                }
+                Text(title)
                 Text(detail).font(.caption).foregroundStyle(.secondary)
+                if let message = error ?? disabledHint {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        Text(message).font(.caption).textSelection(.enabled)
+                    }
+                    .padding(.top, 2)
+                }
             }
-            Spacer()
-            Text(command).font(.caption.monospaced()).textSelection(.enabled)
-            CopyButton(text: command)
         }
+        .disabled(disabledHint != nil)
     }
 }
 

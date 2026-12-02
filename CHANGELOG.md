@@ -27,8 +27,10 @@ First public version. Nothing has shipped before this.
 - Built in sources with `notch install shell`, `notch install claude` and
   `notch install git`, each with an `uninstall`.
 - Settings window from the status bar menu: feature switches with permission
-  status and a button to the right System Settings pane, open at login, the
-  built in sources and where the command line tool is.
+  status and a button to the right System Settings pane, switches for the
+  built in sources (git for every repository through a global hooks folder
+  that still runs each repository's own hooks), open at login, and where the
+  command line tool is.
 - Local Unix socket with a one JSON line per request protocol (version 1).
   `NOTCH_SOCKET` overrides the socket path.
 - `notch://` URL scheme, available from the bundled app.

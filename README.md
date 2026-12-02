@@ -37,7 +37,7 @@ but the project has not had its first public release. See
 | Volume and brightness HUD | A small indicator in the notch when volume or brightness changes. | In 0.1.0 |
 | File shelf | Drop files on the notch, drag them out again later. | In 0.1.0 |
 | Month calendar | Current month with navigation controls, today highlight, and a marker for the next event. Event data needs the bundled app and calendar permission. | In 0.1.0 |
-| Settings window | Settings in the status bar menu: switch each feature on or off, see which permission is missing and jump to it, open at login, and the state of the built in sources. | In 0.1.0 |
+| Settings window | Settings in the status bar menu: switch each feature and each built in source on or off, see which permission is missing and jump to it, open at login. | In 0.1.0 |
 
 What is not here: see [Out of scope for v1](#out-of-scope-for-v1).
 
@@ -136,10 +136,12 @@ notch timer 25m "Focus" --sound
 notch list
 notch clear
 
-# Turn on the built in sources. Each has a matching uninstall.
-notch install shell     # terminal commands longer than 10 seconds
-notch install claude    # Claude Code sessions
-notch install git       # git push in this repository
+# Turn on the built in sources. Each has a matching uninstall, and each is
+# also a switch in the settings window.
+notch install shell          # terminal commands longer than 10 seconds
+notch install claude         # Claude Code sessions
+notch install git            # git push in this repository
+notch install git --global   # git push in every repository
 ```
 
 Full reference: [docs/CLI.md](docs/CLI.md).

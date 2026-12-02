@@ -207,8 +207,13 @@ notch run --title "Backup" --id backup -- rsync -a ~/Documents /Volumes/Backup/
 ### `notch install <shell|claude|git>` and `notch uninstall <...>`
 
 The built in sources. Each writes a small piece of configuration into your
-own files and `uninstall` takes it out again. After installing, `notch` must
-be on your PATH for the hooks to work; the command warns when it is not.
+own files and `uninstall` takes it out again. The same switches are in the
+app's settings window (status bar icon, then Settings), which is the easier
+way to turn them on and off.
+
+The hooks call `notch` by name when it is on your PATH. When it is not, they
+call the copy that ran the install by its full path, so they still work; the
+command says so. If you later move that copy, run the install again.
 
 #### `notch install shell`
 
@@ -242,13 +247,27 @@ run `notch hook claude`, which reads the event Claude Code puts on stdin
 With `--sound`, Ping plays when Claude needs you and Glass when it finishes.
 Clicking the activity opens the project folder in Finder.
 
-#### `notch install git [--force]`
+#### `notch install git [--force]` and `notch install git --global`
 
-Shows `git push` in the current repository: `Pushing main to origin` while it
-runs, then `Pushed main to origin` or `Push to origin failed`. It writes
+Shows `git push`: `Pushing main to origin` while it runs, then `Pushed main
+to origin` or `Push to origin failed`.
+
+Without `--global` it covers the current repository by writing
 `.git/hooks/pre-push` (or wherever `git rev-parse --git-path hooks` points).
 An existing hook is left alone unless you pass `--force`; the message shows the
-two lines to add by hand instead.
+lines to add by hand instead.
+
+With `--global`, which is what the settings window switch uses, it covers
+every repository: it writes a hooks folder under
+`~/Library/Application Support/Notch/git-hooks` and sets git's global
+`core.hooksPath` to it. git then runs hooks only from that folder
+([git config, core.hooksPath](https://git-scm.com/docs/git-config#Documentation/git-config.txt-corehooksPath)),
+so the folder holds a small delegate for every hook name that hands over to the
+repository's own hook in `.git/hooks`, with the same arguments and input. A
+repository that sets its own `core.hooksPath`, as husky does, is unaffected,
+because repository config wins over global config. If your global config
+already has a `core.hooksPath`, the command refuses and leaves it alone.
+`notch uninstall git --global` unsets the path and removes the folder.
 
 How it works: git runs the hook before the transfer, so the hook posts the
 activity and leaves a small waiter behind that watches for git to exit, then

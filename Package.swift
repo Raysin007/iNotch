@@ -19,10 +19,16 @@ let package = Package(
             name: "NotchProtocol",
             path: "Sources/NotchProtocol"
         ),
+        // The hook installers (shell, Claude Code, git), shared by the app's
+        // settings window and the CLI so both write the same files.
+        .target(
+            name: "NotchInstall",
+            path: "Sources/NotchInstall"
+        ),
         // Everything the app does, as a library so tests can import it.
         .target(
             name: "NotchCore",
-            dependencies: ["NotchProtocol"],
+            dependencies: ["NotchProtocol", "NotchInstall"],
             path: "Sources/NotchCore"
         ),
         // The thin executable: one file that starts NSApplication.
@@ -33,12 +39,12 @@ let package = Package(
         ),
         .executableTarget(
             name: "NotchCLI",
-            dependencies: ["NotchProtocol"],
+            dependencies: ["NotchProtocol", "NotchInstall"],
             path: "Sources/NotchCLI"
         ),
         .testTarget(
             name: "NotchAppTests",
-            dependencies: ["NotchCore", "NotchProtocol"],
+            dependencies: ["NotchCore", "NotchProtocol", "NotchInstall"],
             path: "Tests/NotchAppTests"
         ),
         .testTarget(

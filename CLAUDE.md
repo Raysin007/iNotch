@@ -45,7 +45,9 @@ URL scheme or local socket feeding an activity queue in the app.
    itself waits on the licence decision and the user creating the repos
 7. Settings window (status bar menu > Settings): feature switches that start and stop
    services live, permission hints with a System Settings button, open at login
-   (bundle only), source install state. Built and unit tested; not yet opened by eye
+   (bundle only), and switches that install or remove the three built in sources
+   (shell, Claude Code, git for every repository). Built and unit tested; the
+   installers checked end to end from a shell; the window not yet opened by eye
 
 ## Explicitly out of scope for v1
 Mirror, games, weather, habit trackers, clipboard manager, notes, teleprompter,
@@ -57,9 +59,13 @@ machines, iPhone companion, activity history, team channels.
 
 ## Current code
 ```
-Package.swift                    targets: NotchProtocol (lib), NotchCore (lib),
+Package.swift                    targets: NotchProtocol (lib), NotchInstall (lib), NotchCore (lib),
                                  NotchApp (exec), NotchCLI (exec, product "notch"),
                                  NotchAppTests, NotchProtocolTests
+Sources/NotchInstall/            hook installers shared by the CLI and the settings window:
+                                 InstallEnvironment (home, how hooks spell the tool), ShellHook,
+                                 ClaudeHook, GitHook (per repository, or global core.hooksPath with
+                                 delegates to each repository's own hooks)
 Sources/NotchProtocol/           shared by app and CLI
   Activity.swift         Activity + ActivityState (Codable)
   Messages.swift         Request / Response wire types, WireCoding (NDJSON)
@@ -89,7 +95,8 @@ Sources/NotchCore/               everything else, a library so tests can import 
   Settings/              step 7: NotchSettings (UserDefaults backed switches), SettingsWindow
                          (NSWindow + SwiftUI Form, system look rather than the notch theme)
 Sources/NotchCLI/        the `notch` command: main, CLIArguments, CLICommands, RunCommand, NotchClient, Usage,
-                         HookCommands (`notch hook claude`, `git-pre-push`, `git-wait`), InstallCommand
+                         HookCommands (`notch hook claude`, `git-pre-push`, `git-wait`),
+                         InstallCommand (thin: maps arguments to NotchInstall and prints)
 Sources/NotchProtocol/   also ActivityLimits, DurationText, RequestURL (notch:// parsing)
 Tests/                   NotchAppTests (@testable import NotchCore), NotchProtocolTests
 Scripts/                 bundle.sh, release.sh, test.sh
