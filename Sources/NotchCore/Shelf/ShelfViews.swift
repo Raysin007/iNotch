@@ -137,6 +137,7 @@ struct ShelfDropTarget: ViewModifier {
 
     func body(content: Content) -> some View {
         content.dropDestination(for: URL.self) { urls, _ in
+            guard model.isShelfEnabled else { return false }
             guard let store = store ?? ShelfStore.active else {
                 NotchLog.error("shelf", "drop received but no shelf store is running")
                 return false

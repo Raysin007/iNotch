@@ -25,25 +25,49 @@ final class HUDMonitor {
         self.clearAfter = clearAfter
     }
 
-    func start() {
-        volume.onChange = { [weak self] level, isMuted in
-            self?.show(HUDState(kind: .volume, level: level, isMuted: isMuted))
-        }
-        volume.start()
+    static let brightnessUnavailableHint = "Brightness cannot be read on this Mac or macOS version"
 
-        if BrightnessMonitor.isEnabledInDefaults {
-            brightness.onChange = { [weak self] level in
-                self?.show(HUDState(kind: .brightness, level: level))
-            }
-            brightness.start()
-        } else {
-            NotchLog.debug("hud", "Brightness HUD is off (\(BrightnessMonitor.defaultsKey) = false)")
-        }
+    /// Starts both indicators. The services normally use the two switches
+    /// below instead, so each follows its own setting.
+    func start() {
+        setVolumeEnabled(true)
+        setBrightnessEnabled(true)
     }
 
     func stop() {
-        volume.stop()
-        brightness.stop()
+        setVolumeEnabled(false)
+        setBrightnessEnabled(false)
+    }
+
+    func setVolumeEnabled(_ isOn: Bool) {
+        if isOn {
+            volume.onChange = { [weak self] level, isMuted in
+                self?.show(HUDState(kind: .volume, level: level, isMuted: isMuted))
+            }
+            volume.start()
+        } else {
+            volume.stop()
+            volume.onChange = nil
+            if model.hud?.kind == .volume { clear() }
+        }
+    }
+
+    func setBrightnessEnabled(_ isOn: Bool) {
+        if isOn {
+            brightness.onChange = { [weak self] level in
+                self?.show(HUDState(kind: .brightness, level: level))
+            }
+            let available = brightness.start()
+            model.brightnessStatus = available ? .active : .unavailable(Self.brightnessUnavailableHint)
+        } else {
+            brightness.stop()
+            brightness.onChange = nil
+            model.brightnessStatus = .idle
+            if model.hud?.kind == .brightness { clear() }
+        }
+    }
+
+    private func clear() {
         clearTask?.cancel()
         clearTask = nil
         model.hud = nil

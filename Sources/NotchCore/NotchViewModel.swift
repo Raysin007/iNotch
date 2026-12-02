@@ -27,6 +27,11 @@ final class NotchViewModel: ObservableObject {
     @Published var nowPlaying: NowPlayingInfo?
     @Published var mediaStatus: FeatureStatus = .idle
     @Published var shelfItems: [ShelfItem] = []
+    /// False when the shelf is switched off in settings: the strip is hidden
+    /// and drops are ignored.
+    @Published var isShelfEnabled = true
+    /// Why the brightness indicator cannot work, when it cannot.
+    @Published var brightnessStatus: FeatureStatus = .idle
     @Published var nextEvent: CalendarEvent?
     /// Start of day for every day with an event, from last month to two
     /// months ahead. The month grid draws a dot on these days.

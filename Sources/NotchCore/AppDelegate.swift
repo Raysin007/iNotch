@@ -7,6 +7,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     private let controller = NotchController()
     private var services: NotchServices?
     private var statusItem: NSStatusItem?
+    private var settingsWindow: SettingsWindowController?
 
     public override init() {
         super.init()
@@ -33,7 +34,14 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         ActivityURLHandler.handle(urls, store: services.activityStore)
     }
 
-    /// A status bar item so there is always a way to quit the app.
+    @objc private func openSettings() {
+        if settingsWindow == nil {
+            settingsWindow = SettingsWindowController(model: controller.model, settings: .shared)
+        }
+        settingsWindow?.show()
+    }
+
+    /// A status bar item so there is always a way to reach settings and quit.
     private func installStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let image = NSImage(systemSymbolName: "capsule.fill", accessibilityDescription: "iNotch") {
@@ -43,6 +51,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         let menu = NSMenu()
+        let settings = NSMenuItem(title: "Settings\u{2026}", action: #selector(openSettings), keyEquivalent: ",")
+        settings.target = self
+        menu.addItem(settings)
+        menu.addItem(.separator())
         menu.addItem(
             NSMenuItem(
                 title: "Quit iNotch",

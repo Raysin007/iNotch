@@ -7,9 +7,9 @@ import Foundation
 // Silicon (research note 7). DisplayServices.framework is private: Apple does
 // not document it and may change or remove it in any macOS update. If that
 // happens, this monitor logs once and turns itself off for the run; nothing
-// else in the app depends on it. The user can also switch it off with
-// `defaults write com.notchapp brightnessHUD -bool false` (the key is read
-// from the standard user defaults, so the domain is the running app's).
+// else in the app depends on it. The user can also switch it off in the
+// settings window, or with `defaults write com.notchapp.Notch brightnessHUD
+// -bool false` (see NotchSettings).
 
 /// Polls the main display's brightness and reports changes that look like a
 /// key press, not like the system adjusting the level on its own.
@@ -18,7 +18,6 @@ final class BrightnessMonitor {
     /// Called with the new level 0...1.
     var onChange: ((Double) -> Void)?
 
-    static let defaultsKey = "brightnessHUD"
     static let pollInterval: Duration = .milliseconds(250)
 
     /// Swift note: `@convention(c)` tells Swift this is a plain C function
@@ -29,18 +28,14 @@ final class BrightnessMonitor {
     private var loop: Task<Void, Never>?
     private var filter = BrightnessChangeFilter()
 
-    /// True unless the user turned the brightness HUD off in defaults.
-    static var isEnabledInDefaults: Bool {
-        let defaults = UserDefaults.standard
-        guard defaults.object(forKey: defaultsKey) != nil else { return true }
-        return defaults.bool(forKey: defaultsKey)
-    }
-
-    func start() {
-        guard loop == nil else { return }
+    /// Starts polling. Returns false when the private function could not be
+    /// found, in which case nothing happens and the caller can say so.
+    @discardableResult
+    func start() -> Bool {
+        guard loop == nil else { return true }
         guard let function = Self.loadFunction() else {
             NotchLog.error("hud", "DisplayServicesGetBrightness is missing; brightness HUD is off for this run")
-            return
+            return false
         }
         getBrightness = function
 
@@ -51,11 +46,13 @@ final class BrightnessMonitor {
                 try? await Task.sleep(for: Self.pollInterval)
             }
         }
+        return true
     }
 
     func stop() {
         loop?.cancel()
         loop = nil
+        filter = BrightnessChangeFilter()
     }
 
     private func poll() {

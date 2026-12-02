@@ -37,6 +37,7 @@ but the project has not had its first public release. See
 | Volume and brightness HUD | A small indicator in the notch when volume or brightness changes. | In 0.1.0 |
 | File shelf | Drop files on the notch, drag them out again later. | In 0.1.0 |
 | Month calendar | Current month with navigation controls, today highlight, and a marker for the next event. Event data needs the bundled app and calendar permission. | In 0.1.0 |
+| Settings window | Settings in the status bar menu: switch each feature on or off, see which permission is missing and jump to it, open at login, and the state of the built in sources. | In 0.1.0 |
 
 What is not here: see [Out of scope for v1](#out-of-scope-for-v1).
 
@@ -174,6 +175,12 @@ Brightness has no supported API on Apple Silicon
 ([Apple forums](https://developer.apple.com/forums/thread/666383)), so the HUD
 reads it through a private framework. That code lives in one file, is marked as
 private, and the HUD simply does nothing if it stops working.
+
+Every feature apart from live activities can be switched off in Settings
+(status bar icon, then Settings). The same switches are plain defaults keys,
+read at launch: `nowPlaying`, `volumeHUD`, `brightnessHUD`, `shelf`,
+`calendar`, for example
+`defaults write com.notchapp.Notch brightnessHUD -bool false`.
 
 ## Out of scope for v1
 

@@ -1,9 +1,13 @@
+import Combine
 import Foundation
 
-/// Creates and starts every feature service. One place to see what runs.
+/// Creates every feature service and runs the ones the settings allow. One
+/// place to see what runs. Activities always run; the rest follow
+/// `NotchSettings` and start or stop when a switch changes.
 @MainActor
 final class NotchServices {
     let model: NotchViewModel
+    let settings: NotchSettings
     let activityStore: ActivityStore
     let activityServer: ActivityServer
     let nowPlaying: NowPlayingService
@@ -11,8 +15,12 @@ final class NotchServices {
     let shelf: ShelfStore
     let calendar: CalendarService
 
-    init(model: NotchViewModel) {
+    private var running: Set<NotchSettings.Feature> = []
+    private var settingsWatch: AnyCancellable?
+
+    init(model: NotchViewModel, settings: NotchSettings? = nil) {
         self.model = model
+        self.settings = settings ?? .shared
         activityStore = ActivityStore(model: model)
         activityServer = ActivityServer(store: activityStore)
         nowPlaying = NowPlayingService(model: model)
@@ -23,16 +31,64 @@ final class NotchServices {
 
     func start() {
         activityServer.start()
-        nowPlaying.start()
-        hud.start()
-        shelf.start()
-        calendar.start()
+        apply(settings.enabled)
+        // Swift note: `sink` subscribes to a Combine publisher; `$enabled` is
+        // the publisher behind the `@Published` property. `dropFirst` skips
+        // the current value, which `apply` above already handled.
+        settingsWatch = settings.$enabled.dropFirst().sink { [weak self] enabled in
+            self?.apply(enabled)
+        }
     }
 
     func stop() {
+        settingsWatch = nil
         activityServer.stop()
-        nowPlaying.stop()
-        hud.stop()
-        calendar.stop()
+        for feature in running { setRunning(feature, false) }
+    }
+
+    private func apply(_ enabled: [NotchSettings.Feature: Bool]) {
+        for feature in NotchSettings.Feature.allCases {
+            let wanted = enabled[feature] ?? true
+            if wanted != running.contains(feature) {
+                setRunning(feature, wanted)
+            }
+        }
+    }
+
+    /// Starts or stops one feature and clears what it showed when stopping,
+    /// so nothing stale stays on screen.
+    private func setRunning(_ feature: NotchSettings.Feature, _ on: Bool) {
+        if on { running.insert(feature) } else { running.remove(feature) }
+        switch feature {
+        case .nowPlaying:
+            if on {
+                nowPlaying.start()
+            } else {
+                nowPlaying.stop()
+                model.nowPlaying = nil
+                model.mediaStatus = .idle
+            }
+        case .volumeHUD:
+            hud.setVolumeEnabled(on)
+        case .brightnessHUD:
+            hud.setBrightnessEnabled(on)
+        case .shelf:
+            model.isShelfEnabled = on
+            if on {
+                shelf.start()
+            } else {
+                // The list on disk is kept; only the strip goes away.
+                model.shelfItems = []
+            }
+        case .calendar:
+            if on {
+                calendar.start()
+            } else {
+                calendar.stop()
+                model.nextEvent = nil
+                model.eventDays = []
+                model.calendarStatus = .idle
+            }
+        }
     }
 }

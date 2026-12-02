@@ -192,7 +192,9 @@ struct ActivityStoreTests {
         store.playsSounds = false
         store.apply(Request(command: .done, id: "a", title: "A"))
         #expect(model.alert != nil)
-        try await Task.sleep(nanoseconds: 150_000_000)
+        // Generous margin: under a full parallel test run the removal task
+        // can land well after its 100 ms.
+        try await Task.sleep(nanoseconds: 400_000_000)
         #expect(model.alert == nil)
         #expect(model.activities.isEmpty, "the finished activity expires after its timeout")
     }

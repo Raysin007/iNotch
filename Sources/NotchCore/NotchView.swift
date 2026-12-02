@@ -134,8 +134,10 @@ struct OpenContentView: View {
             }
             .frame(maxHeight: .infinity)
 
-            ShelfStrip(model: model)
-                .frame(height: NotchTheme.Size.thumbnail + 2 * NotchTheme.Spacing.s2)
+            if model.isShelfEnabled {
+                ShelfStrip(model: model)
+                    .frame(height: NotchTheme.Size.thumbnail + 2 * NotchTheme.Spacing.s2)
+            }
         }
         // A file dropped anywhere on the open notch lands on the shelf, and a
         // drag hovering any part of it keeps the notch open.

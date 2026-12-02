@@ -31,7 +31,11 @@ URL scheme or local socket feeding an activity queue in the app.
 
 ## Build order (status as of 2026-12-02)
 1. Notch shell and animation: compiles and runs; hover and layout not yet checked by eye
-2. The `notch` command and live activity pill: built, unit tested, CLI checked end to end
+2. The `notch` command and live activity pill: built, unit tested, CLI checked end to end.
+   Also done: clickable links (--url), `notch wait` (waiting state, pulses), `notch timer`
+   (app side countdown), and the built in sources `notch install shell|claude|git`
+   (zsh snippet, Claude Code hooks via `notch hook claude`, git pre-push hook with a
+   detached waiter). All checked end to end against the running app from a shell.
 3. Now playing (Music, Spotify over Apple events) and volume/brightness HUD: built,
    volume HUD checked live; media and brightness not checked live
 4. File shelf: built, store unit tested; real drag in and out not yet tried by hand
@@ -39,6 +43,9 @@ URL scheme or local socket feeding an activity queue in the app.
    needs the bundle (Scripts/bundle.sh) for permission; not yet granted and seen
 6. Public docs, cask template, release script, launch checklist: written. Launch
    itself waits on the licence decision and the user creating the repos
+7. Settings window (status bar menu > Settings): feature switches that start and stop
+   services live, permission hints with a System Settings button, open at login
+   (bundle only), source install state. Built and unit tested; not yet opened by eye
 
 ## Explicitly out of scope for v1
 Mirror, games, weather, habit trackers, clipboard manager, notes, teleprompter,
@@ -68,7 +75,7 @@ Sources/NotchCore/               everything else, a library so tests can import 
   NotchModels.swift      HUDState, NowPlayingInfo, ShelfItem, CalendarEvent, FeatureStatus
   NotchShape.swift       animatable notch outline (Shape)
   NotchView.swift        root view, compact wings, alert, open layout
-  NotchServices.swift    creates and starts every feature service
+  NotchServices.swift    creates every feature service, runs the ones NotchSettings allows
   NotchLog.swift         os.Logger plus stderr when NOTCH_DEBUG=1
   Theme/NotchTheme.swift colours, spacing (base 4), radii, fonts, sizes, motion,
                          Local (stand-in for @State), button styles, progress bar, card, hint
@@ -79,7 +86,10 @@ Sources/NotchCore/               everything else, a library so tests can import 
   Shelf/                 step 4: ShelfStore (shelf.json), ShelfDragSource (AppKit drag out),
                          ShelfThumbnails (Quick Look), views incl. ShelfDropTarget
   Calendar/              step 5: CalendarService (EventKit), CalendarSelection, MeetingLinkDetector, views
-Sources/NotchCLI/        the `notch` command: main, CLIArguments, CLICommands, RunCommand, NotchClient, Usage
+  Settings/              step 7: NotchSettings (UserDefaults backed switches), SettingsWindow
+                         (NSWindow + SwiftUI Form, system look rather than the notch theme)
+Sources/NotchCLI/        the `notch` command: main, CLIArguments, CLICommands, RunCommand, NotchClient, Usage,
+                         HookCommands (`notch hook claude`, `git-pre-push`, `git-wait`), InstallCommand
 Sources/NotchProtocol/   also ActivityLimits, DurationText, RequestURL (notch:// parsing)
 Tests/                   NotchAppTests (@testable import NotchCore), NotchProtocolTests
 Scripts/                 bundle.sh, release.sh, test.sh
@@ -146,6 +156,8 @@ How it works:
 
 ## Immediate task
 Hands-on checks the user must do at the Mac (nothing here can be seen from a shell):
+0. Status bar icon > Settings: toggles switch features live; the window reads well.
+   `notch timer 1m Tea --sound`, `notch wait "Needs you" --sound`, a `--url` click.
 1. Shape lines up with the notch, opens on hover, closes on leave, menu bar items
    beside the notch stay clickable while closed.
 2. Run `examples/notch-run-demo.sh` and watch the pill, the ring, the banner.
