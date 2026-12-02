@@ -1,0 +1,12 @@
+{
+  "name": "notch-npm-scripts-example",
+  "private": true,
+  "description": "Example package.json scripts that report builds and tests to the Notch app. Copy the *:notch scripts into your own package.json.",
+  "scripts": {
+    "build": "vite build",
+    "test": "vitest run",
+    "build:notch": "notch run --title \"Build\" --source npm --sound -- npm run build",
+    "test:notch": "notch run --title \"Tests\" --source npm --sound -- npm test",
+    "deploy:notch": "notch run --title \"Deploy\" --id deploy --source npm --sound -- npm run build && npm run upload"
+  }
+}

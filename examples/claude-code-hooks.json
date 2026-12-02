@@ -1,0 +1,26 @@
+{
+  "_comment": "Example Claude Code hooks that post to the notch. Adapt before use: check the hook names and JSON shape against your version of Claude Code. Merge the hooks object into .claude/settings.json. The '|| true' keeps a hook from failing when the Notch app is not running.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "notch push \"Claude is running a command\" --id claude-code --icon terminal --source agent >/dev/null 2>&1 || true"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "notch done \"Claude finished\" --id claude-code --sound >/dev/null 2>&1 || true"
+          }
+        ]
+      }
+    ]
+  }
+}
