@@ -107,8 +107,10 @@ struct CompactWingsView: View {
     }
 }
 
-/// The expanded notch. Left: now playing. Right: activities and the month
-/// calendar. Bottom: the file shelf.
+/// The expanded notch. Left: now playing. Middle: activities with the next
+/// event under them. Right: the month calendar. Bottom: the file shelf.
+/// Every column has a fixed width or height, so nothing inside can move its
+/// neighbours when its content changes.
 struct OpenContentView: View {
     @ObservedObject var model: NotchViewModel
 
@@ -117,12 +119,18 @@ struct OpenContentView: View {
             HStack(alignment: .top, spacing: NotchTheme.Spacing.s2) {
                 NowPlayingCard(model: model)
                     .frame(width: NotchTheme.Size.mediaCardWidth)
+                    .frame(maxHeight: .infinity)
 
                 VStack(spacing: NotchTheme.Spacing.s2) {
                     ActivitiesPanel(model: model)
-                    CalendarMonthView(model: model)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .frame(maxHeight: .infinity)
+                    CalendarRow(model: model)
+                        .frame(height: NotchTheme.Size.controlHeight + 2 * NotchTheme.Spacing.s2)
                 }
+
+                CalendarMonthView(model: model)
+                    .frame(width: NotchTheme.Size.calendarWidth)
+                    .frame(maxHeight: .infinity)
             }
             .frame(maxHeight: .infinity)
 

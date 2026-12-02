@@ -101,7 +101,10 @@ How it works:
 - Hover is detected with global and local `NSEvent` monitors for `.mouseMoved`
   and `.leftMouseDragged`, comparing `NSEvent.mouseLocation` with a hot zone
   around the notch. Leaving the open rect closes it after 250 ms.
-- Open size is 560 x 190. Animation is a spring (response 0.38, damping 0.78).
+- Open size is 680 x 290: now playing (200 wide), activities with the next event
+  under them, month calendar (196 wide), file shelf along the bottom. Every
+  column has a fixed width or height so content changes cannot move neighbours.
+  Animation is a spring (response 0.38, damping 0.78).
 - All controller and model classes are `@MainActor`.
 - Only one screen is used: the built-in notched display, else the main screen.
 

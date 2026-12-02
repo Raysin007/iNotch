@@ -83,6 +83,7 @@ final class ScriptingNowPlayingProvider: NowPlayingProvider {
     func playPause() { send(Scripts.command(app: spec.name, verb: "playpause")) }
     func next() { send(Scripts.command(app: spec.name, verb: "next track")) }
     func previous() { send(Scripts.command(app: spec.name, verb: "previous track")) }
+    func seek(to seconds: TimeInterval) { send(Scripts.seek(app: spec.name, seconds: seconds)) }
 
     private func send(_ source: String) {
         guard isAppRunning else { return }
@@ -142,6 +143,11 @@ final class ScriptingNowPlayingProvider: NowPlayingProvider {
             return raw data of artwork 1 of current track
         end tell
         """
+
+        /// Both Music and Spotify expose a writable `player position` in seconds.
+        static func seek(app: String, seconds: TimeInterval) -> String {
+            command(app: app, verb: "set player position to \(String(format: "%.1f", max(0, seconds)))")
+        }
 
         static func command(app: String, verb: String) -> String {
             """

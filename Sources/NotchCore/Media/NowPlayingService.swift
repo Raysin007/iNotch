@@ -75,6 +75,7 @@ final class NowPlayingService {
     func playPause() { send { $0.playPause() } }
     func next() { send { $0.next() } }
     func previous() { send { $0.previous() } }
+    func seek(to seconds: TimeInterval) { send { $0.seek(to: seconds) } }
 
     private func send(_ command: (NowPlayingProvider) -> Void) {
         guard let activeProvider else { return }

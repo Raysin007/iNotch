@@ -30,6 +30,8 @@ protocol NowPlayingProvider: AnyObject {
     func playPause()
     func next()
     func previous()
+    /// Jumps to a position in the current track, in seconds from its start.
+    func seek(to seconds: TimeInterval)
 }
 
 /// Why a provider could not answer.

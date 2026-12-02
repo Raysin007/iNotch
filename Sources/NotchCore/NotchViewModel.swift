@@ -28,6 +28,9 @@ final class NotchViewModel: ObservableObject {
     @Published var mediaStatus: FeatureStatus = .idle
     @Published var shelfItems: [ShelfItem] = []
     @Published var nextEvent: CalendarEvent?
+    /// Start of day for every day with an event, from last month to two
+    /// months ahead. The month grid draws a dot on these days.
+    @Published var eventDays: Set<Date> = []
     @Published var calendarStatus: FeatureStatus = .idle
 
     // MARK: Presentation

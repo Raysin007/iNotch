@@ -208,7 +208,6 @@ struct ActivitiesPanel: View {
                 }
             }
         }
-        .frame(height: NotchTheme.Size.activityPanelHeight)
         .animation(NotchTheme.spring, value: model.activities)
     }
 

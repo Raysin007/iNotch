@@ -212,6 +212,7 @@ final class FakeProvider: NowPlayingProvider {
     func playPause() { commands.append("playPause") }
     func next() { commands.append("next") }
     func previous() { commands.append("previous") }
+    func seek(to seconds: TimeInterval) { commands.append("seek \(Int(seconds))") }
 }
 
 @Suite("Now playing service")

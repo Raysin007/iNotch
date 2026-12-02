@@ -138,6 +138,30 @@ final class CalendarService {
         if changed {
             model.nextEvent = next
         }
+        refreshEventDays(in: store, around: now)
+    }
+
+    /// Marks the days that have at least one event the user has not declined,
+    /// from the start of last month to the end of the month after next. That
+    /// covers everything the month grid can show with two clicks.
+    private func refreshEventDays(in store: EKEventStore, around now: Date) {
+        let calendar = Calendar.current
+        guard
+            let thisMonth = calendar.dateInterval(of: .month, for: now),
+            let start = calendar.date(byAdding: .month, value: -1, to: thisMonth.start),
+            let end = calendar.date(byAdding: .month, value: 3, to: thisMonth.start)
+        else { return }
+
+        let predicate = store.predicateForEvents(withStart: start, end: end, calendars: nil)
+        let days = Set(
+            store.events(matching: predicate)
+                .filter { !Self.candidate(from: $0).isDeclined }
+                .map { calendar.startOfDay(for: $0.startDate) }
+        )
+        if days != model.eventDays {
+            NotchLog.debug("calendar", "\(days.count) day(s) with events between \(start.formatted(date: .abbreviated, time: .omitted)) and \(end.formatted(date: .abbreviated, time: .omitted))")
+            model.eventDays = days
+        }
     }
 
     // MARK: - Mapping

@@ -74,9 +74,7 @@ enum NotchTheme {
 
     enum Size {
         /// The expanded notch when the pointer hovers it.
-        static let open = CGSize(width: 600, height: 384)
-        /// Compact height for the activity list above the month calendar.
-        static let activityPanelHeight: CGFloat = 60
+        static let open = CGSize(width: 680, height: 290)
         /// Width added on each side of the notch in the compact (pill) state.
         static let wing: CGFloat = 104
         /// Extra height below the notch for a finished-activity announcement.
@@ -89,6 +87,19 @@ enum NotchTheme {
         static let artwork: CGFloat = 64
         /// Width of the now playing card in the open notch.
         static let mediaCardWidth: CGFloat = 200
+        /// Width of the month calendar card in the open notch.
+        static let calendarWidth: CGFloat = 196
+        /// Height of one day cell, the weekday row and the month header.
+        static let dayCell: CGFloat = 16
+        static let calendarWeekdayRow: CGFloat = 12
+        static let calendarHeader: CGFloat = 20
+        /// The small square buttons in the month header.
+        static let smallControl: CGFloat = 20
+        /// Artwork in the now playing card, and the round play button.
+        static let artworkSmall: CGFloat = 56
+        static let playButton: CGFloat = 32
+        /// Height of the seek bar's hit area; the track itself is thinner.
+        static let seekBar: CGFloat = 16
         /// How many activity rows the open notch lists before the rest is hidden.
         static let maxActivityRows = 3
     }
@@ -167,19 +178,49 @@ struct NotchButtonStyle: ButtonStyle {
     }
 }
 
-/// A plain icon button with no capsule, for small actions like remove or play.
+/// A round icon button, for small actions like remove, previous or next.
+/// `prominent` fills the circle with the accent colour, for the one main
+/// action in a group, like play. `size` and `font` shrink it for tight rows.
 struct NotchIconButtonStyle: ButtonStyle {
+    var prominent = false
+    var size: CGFloat = NotchTheme.Size.controlHeight
+    var font: SwiftUI.Font = NotchTheme.Font.icon
     @StateObject private var hover = Local(false)
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(NotchTheme.Font.icon)
-            .foregroundStyle(hover.value || configuration.isPressed ? NotchTheme.textPrimary : NotchTheme.textSecondary)
-            .frame(width: NotchTheme.Size.controlHeight, height: NotchTheme.Size.controlHeight)
-            .background(
-                Circle().fill(configuration.isPressed ? NotchTheme.fillPressed : (hover.value ? NotchTheme.fill : .clear))
-            )
+            .font(font)
+            .foregroundStyle(foreground(pressed: configuration.isPressed))
+            .frame(width: size, height: size)
+            .background(Circle().fill(background(pressed: configuration.isPressed)))
             .contentShape(Circle())
+            .onHover { hover.value = $0 }
+            .animation(NotchTheme.quick, value: hover.value)
+            .animation(NotchTheme.quick, value: configuration.isPressed)
+    }
+
+    private func foreground(pressed: Bool) -> Color {
+        if prominent { return NotchTheme.surface }
+        return hover.value || pressed ? NotchTheme.textPrimary : NotchTheme.textSecondary
+    }
+
+    private func background(pressed: Bool) -> Color {
+        if prominent { return pressed || hover.value ? NotchTheme.textSecondary : NotchTheme.accent }
+        if pressed { return NotchTheme.fillPressed }
+        return hover.value ? NotchTheme.fill : .clear
+    }
+}
+
+/// Text that is also a button, like a heading that resets a view. Reads as
+/// primary text and dims on hover to show it can be clicked.
+struct NotchTextButtonStyle: ButtonStyle {
+    @StateObject private var hover = Local(false)
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(NotchTheme.Font.bodyStrong)
+            .foregroundStyle(hover.value || configuration.isPressed ? NotchTheme.textSecondary : NotchTheme.textPrimary)
+            .contentShape(Rectangle())
             .onHover { hover.value = $0 }
             .animation(NotchTheme.quick, value: hover.value)
     }

@@ -2,10 +2,15 @@ import AppKit
 import SwiftUI
 
 enum CalendarMonthLayout {
+    /// Six weeks always fit a month, so the grid never changes height.
+    static let rows = 6
+    static let cells = rows * 7
+
     static func startOfMonth(containing date: Date, calendar: Calendar) -> Date {
         calendar.dateInterval(of: .month, for: date)?.start ?? calendar.startOfDay(for: date)
     }
 
+    /// The month's days in grid order, padded with nil to whole weeks.
     static func dates(in month: Date, calendar: Calendar) -> [Date?] {
         guard
             let interval = calendar.dateInterval(of: .month, for: month),
@@ -22,9 +27,21 @@ enum CalendarMonthLayout {
         dates.append(contentsOf: repeatElement(nil, count: (7 - dates.count % 7) % 7))
         return dates
     }
+
+    /// `dates(in:calendar:)` padded to exactly six weeks, so a four week
+    /// February and a six week month draw the same number of rows.
+    static func paddedDates(in month: Date, calendar: Calendar) -> [Date?] {
+        var dates = dates(in: month, calendar: calendar)
+        if dates.count < cells {
+            dates.append(contentsOf: repeatElement(nil, count: cells - dates.count))
+        }
+        return Array(dates.prefix(cells))
+    }
 }
 
-/// A navigable month grid with the current day highlighted.
+/// A month grid with today highlighted and a dot on days that have events.
+/// Every row has a fixed height, so moving between months never changes the
+/// size of the card or of anything next to it.
 struct CalendarMonthView: View {
     @ObservedObject var model: NotchViewModel
     @StateObject private var displayedMonth = Local(
@@ -34,74 +51,93 @@ struct CalendarMonthView: View {
     private let calendar = Calendar.current
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
 
-    private var monthDates: [Date?] {
-        CalendarMonthLayout.dates(in: displayedMonth.value, calendar: calendar)
-    }
-
     private var weekdays: [String] {
         let symbols = calendar.veryShortStandaloneWeekdaySymbols
         let first = calendar.firstWeekday - 1
         return Array(symbols[first...]) + Array(symbols[..<first])
     }
 
+    private var isShowingCurrentMonth: Bool {
+        calendar.isDate(displayedMonth.value, equalTo: Date(), toGranularity: .month)
+    }
+
     var body: some View {
         NotchCard(padding: NotchTheme.Spacing.s2) {
             VStack(spacing: NotchTheme.Spacing.s1) {
-                HStack(spacing: NotchTheme.Spacing.s1) {
-                    Text(displayedMonth.value.formatted(.dateTime.month(.wide).year()))
-                        .font(NotchTheme.Font.bodyStrong)
-                        .foregroundStyle(NotchTheme.textPrimary)
+                header
+                    .frame(height: NotchTheme.Size.calendarHeader)
 
-                    Spacer(minLength: 0)
+                weekdayRow
+                    .frame(height: NotchTheme.Size.calendarWeekdayRow)
 
-                    if case .unavailable(let message) = model.calendarStatus {
-                        Image(systemName: "calendar.badge.exclamationmark")
-                            .font(NotchTheme.Font.label)
-                            .foregroundStyle(NotchTheme.warning)
-                            .help(message)
-                    }
-                }
-
-                LazyVGrid(columns: columns, spacing: 0) {
-                    ForEach(weekdays.indices, id: \.self) { index in
-                        Text(weekdays[index])
-                            .font(NotchTheme.Font.label)
-                            .foregroundStyle(NotchTheme.textTertiary)
-                            .frame(maxWidth: .infinity)
-                    }
-
-                    ForEach(monthDates.indices, id: \.self) { index in
-                        dayCell(monthDates[index])
-                    }
-                }
-
-                HStack {
-                    Button {
-                        moveMonth(by: -1)
-                    } label: {
-                        Image(systemName: "chevron.left")
-                    }
-                    .buttonStyle(NotchButtonStyle())
-                    .accessibilityLabel("Previous month")
-
-                    Spacer(minLength: 0)
-
-                    Button("Today", action: showCurrentMonth)
-                        .buttonStyle(NotchButtonStyle())
-
-                    Spacer(minLength: 0)
-
-                    Button {
-                        moveMonth(by: 1)
-                    } label: {
-                        Image(systemName: "chevron.right")
-                    }
-                    .buttonStyle(NotchButtonStyle())
-                    .accessibilityLabel("Next month")
-                }
+                grid
+                    .frame(height: CGFloat(CalendarMonthLayout.rows) * NotchTheme.Size.dayCell)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
+    }
+
+    /// Month name (click it to come back to this month), a warning when the
+    /// calendar is unavailable, and the previous and next month buttons.
+    private var header: some View {
+        HStack(spacing: NotchTheme.Spacing.s1) {
+            Button(displayedMonth.value.formatted(.dateTime.month(.wide).year()), action: showCurrentMonth)
+                .buttonStyle(NotchTextButtonStyle())
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .help(isShowingCurrentMonth ? "This month" : "Back to this month")
+
+            Spacer(minLength: 0)
+
+            if case .unavailable(let message) = model.calendarStatus {
+                Image(systemName: "calendar.badge.exclamationmark")
+                    .font(NotchTheme.Font.iconSmall)
+                    .foregroundStyle(NotchTheme.warning)
+                    .help(message)
+            }
+
+            Button {
+                moveMonth(by: -1)
+            } label: {
+                Image(systemName: "chevron.left")
+            }
+            .buttonStyle(NotchIconButtonStyle(size: NotchTheme.Size.smallControl, font: NotchTheme.Font.iconSmall))
+            .help("Previous month")
+            .accessibilityLabel("Previous month")
+
+            Button {
+                moveMonth(by: 1)
+            } label: {
+                Image(systemName: "chevron.right")
+            }
+            .buttonStyle(NotchIconButtonStyle(size: NotchTheme.Size.smallControl, font: NotchTheme.Font.iconSmall))
+            .help("Next month")
+            .accessibilityLabel("Next month")
+        }
+    }
+
+    private var weekdayRow: some View {
+        LazyVGrid(columns: columns, spacing: 0) {
+            ForEach(weekdays.indices, id: \.self) { index in
+                Text(weekdays[index])
+                    .font(NotchTheme.Font.label)
+                    .foregroundStyle(NotchTheme.textTertiary)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    /// Keyed on the month so a month change cross fades the days instead of
+    /// moving them around. The frame above keeps the height fixed meanwhile.
+    private var grid: some View {
+        let dates = CalendarMonthLayout.paddedDates(in: displayedMonth.value, calendar: calendar)
+        return LazyVGrid(columns: columns, spacing: 0) {
+            ForEach(dates.indices, id: \.self) { index in
+                dayCell(dates[index])
+            }
+        }
+        .id(displayedMonth.value)
+        .transition(.opacity)
         .animation(NotchTheme.quick, value: displayedMonth.value)
     }
 
@@ -109,28 +145,31 @@ struct CalendarMonthView: View {
     private func dayCell(_ date: Date?) -> some View {
         if let date {
             let isToday = calendar.isDateInToday(date)
-            let hasNextEvent = model.nextEvent.map { calendar.isDate(date, inSameDayAs: $0.start) } ?? false
+            let hasEvent = model.eventDays.contains(calendar.startOfDay(for: date))
+                || (model.nextEvent.map { calendar.isDate(date, inSameDayAs: $0.start) } ?? false)
 
             ZStack {
-                Circle()
-                    .fill(isToday ? NotchTheme.accent : .clear)
-                    .frame(width: 18, height: 18)
-                Text(String(calendar.component(.day, from: date)))
-                    .font(NotchTheme.Font.caption)
-                    .foregroundStyle(isToday ? NotchTheme.surface : NotchTheme.textPrimary)
-                if hasNextEvent {
+                if isToday {
                     Circle()
-                        .fill(NotchTheme.success)
-                        .frame(width: 3, height: 3)
-                        .offset(y: 8)
+                        .fill(NotchTheme.accent)
+                        .frame(width: NotchTheme.Size.dayCell, height: NotchTheme.Size.dayCell)
+                }
+                Text(String(calendar.component(.day, from: date)))
+                    .font(NotchTheme.Font.number)
+                    .foregroundStyle(isToday ? NotchTheme.surface : NotchTheme.textPrimary)
+                if hasEvent {
+                    Circle()
+                        .fill(isToday ? NotchTheme.surface : NotchTheme.success)
+                        .frame(width: NotchTheme.Spacing.s1 - 1, height: NotchTheme.Spacing.s1 - 1)
+                        .offset(y: NotchTheme.Size.dayCell / 2 - 2)
                 }
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 18)
+            .frame(height: NotchTheme.Size.dayCell)
             .accessibilityLabel(date.formatted(.dateTime.weekday(.wide).month(.wide).day()))
         } else {
             Color.clear
-                .frame(height: 18)
+                .frame(height: NotchTheme.Size.dayCell)
                 .accessibilityHidden(true)
         }
     }
@@ -149,7 +188,7 @@ struct CalendarMonthView: View {
 }
 
 /// One row: the next event, when it starts, and a Join button for video calls.
-/// Sits at the bottom of the right column of the open notch.
+/// Sits under the activities in the middle column of the open notch.
 struct CalendarRow: View {
     @ObservedObject var model: NotchViewModel
 
@@ -158,13 +197,11 @@ struct CalendarRow: View {
     /// (Local stands in for @State, see Theme/NotchTheme.swift.)
     @StateObject private var now = Local(Date())
 
-
     var body: some View {
         NotchCard(padding: NotchTheme.Spacing.s2) {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(height: NotchTheme.Size.controlHeight + 2 * NotchTheme.Spacing.s2)
         .animation(NotchTheme.spring, value: model.nextEvent)
         .animation(NotchTheme.spring, value: model.calendarStatus)
         // Swift note: `.task(id:)` runs this async block when the view appears
@@ -222,6 +259,7 @@ struct CalendarRow: View {
         }
     }
 
+    /// The user's own calendar colour, which has no theme entry by design.
     private func calendarColor(for event: CalendarEvent) -> Color {
         guard let components = event.calendarColor else { return NotchTheme.textSecondary }
         return Color(red: components.red, green: components.green, blue: components.blue)
