@@ -29,13 +29,16 @@ agent sessions, git pushes, builds and deploys (GitHub Actions, Vercel),
 downloads, timers and focus sessions. Implementation idea: a small CLI plus a
 URL scheme or local socket feeding an activity queue in the app.
 
-## Build order
-1. Notch shell and animation (compiles, NOT yet run or tested)
-2. The `notch` command and live activity pill
-3. Now playing and volume/brightness HUD
-4. File shelf (drag in, drag out)
-5. Calendar next event with a join-meeting button
-6. Public plugin docs, then launch on GitHub
+## Build order (status as of 2026-12-02)
+1. Notch shell and animation: compiles and runs; hover and layout not yet checked by eye
+2. The `notch` command and live activity pill: built, unit tested, CLI checked end to end
+3. Now playing (Music, Spotify over Apple events) and volume/brightness HUD: built,
+   volume HUD checked live; media and brightness not checked live
+4. File shelf: built, store unit tested; real drag in and out not yet tried by hand
+5. Calendar next event with Join: built, selection and link detection unit tested;
+   needs the bundle (Scripts/bundle.sh) for permission; not yet granted and seen
+6. Public docs, cask template, release script, launch checklist: written. Launch
+   itself waits on the licence decision and the user creating the repos
 
 ## Explicitly out of scope for v1
 Mirror, games, weather, habit trackers, clipboard manager, notes, teleprompter,
@@ -70,11 +73,20 @@ Sources/NotchCore/               everything else, a library so tests can import 
   Theme/NotchTheme.swift colours, spacing (base 4), radii, fonts, sizes, motion,
                          Local (stand-in for @State), button styles, progress bar, card, hint
   Activities/            step 2: ActivityStore, ActivityServer (unix socket), URL handler, views
-  Media/                 step 3: NowPlayingService and views
-  HUD/                   step 3: HUDMonitor (volume, brightness) and views
-  Shelf/                 step 4: ShelfStore and views
-  Calendar/              step 5: CalendarService and views
-Sources/NotchCLI/        the `notch` command
+  Media/                 step 3: NowPlayingService, NowPlayingProvider, ScriptingNowPlayingProvider, views
+  HUD/                   step 3: HUDMonitor, VolumeMonitor (CoreAudio), BrightnessMonitor (private
+                         DisplayServices via dlopen, isolated), views
+  Shelf/                 step 4: ShelfStore (shelf.json), ShelfDragSource (AppKit drag out),
+                         ShelfThumbnails (Quick Look), views incl. ShelfDropTarget
+  Calendar/              step 5: CalendarService (EventKit), CalendarSelection, MeetingLinkDetector, views
+Sources/NotchCLI/        the `notch` command: main, CLIArguments, CLICommands, RunCommand, NotchClient, Usage
+Sources/NotchProtocol/   also ActivityLimits, DurationText, RequestURL (notch:// parsing)
+Tests/                   NotchAppTests (@testable import NotchCore), NotchProtocolTests
+Scripts/                 bundle.sh, release.sh, test.sh
+Resources/Info.plist     template for the bundle (placeholder bundle id com.notchapp.Notch)
+docs/                    CLI, PROTOCOL, PLUGINS, INSTALL, ARCHITECTURE, LAUNCH_CHECKLIST
+examples/                demo script, git hook, Makefile, npm scripts, Claude Code hooks, deploy script
+packaging/homebrew/      cask template for a personal tap
 ```
 
 How it works:
@@ -99,8 +111,15 @@ How it works:
   compile. Use `@StateObject private var x = Local(value)` (see NotchTheme.swift)
   and read `x.value`. `@StateObject`, `@ObservedObject`, `@Binding`,
   `@Environment`, `@AppStorage`, `@Observable` all work.
-- Tests use swift-testing (`import Testing`), which works with `swift test` here.
-  XCTest is not available.
+- Tests use swift-testing (`import Testing`). XCTest is not available. The default
+  build backend does not always find the Testing macro plugin, so run tests with
+  `Scripts/test.sh`, which passes `-Xswiftc -plugin-path -Xswiftc <CLT>/usr/lib/swift/host/plugins/testing`.
+- A test target may not depend on an executable target here (same plugin problem),
+  which is why all app code lives in the NotchCore library.
+- Views reach their service through a weak static (ShelfStore.active,
+  NowPlayingService.current, ActivityStore.active) because views are built with
+  only the model. Passing services through the SwiftUI environment is the planned
+  cleanup.
 
 ## Known risks
 - Now-playing data relies on Apple's private MediaRemote framework, which has
@@ -110,12 +129,28 @@ How it works:
 - Without an Apple Developer account the app is unsigned, so users must bypass
   Gatekeeper. Acceptable for a developer audience at launch.
 
+## How to build, test, run
+- `swift build`, then `.build/debug/NotchApp` (add `NOTCH_DEBUG=1` to see logs on stderr)
+- `Scripts/test.sh` runs both test suites (plain `swift test` is flaky here, see below)
+- `.build/debug/notch ping` talks to the running app over the socket
+- `Scripts/bundle.sh [version]` builds dist/Notch.app (needed for the URL scheme,
+  calendar access and a proper Automation prompt); `Scripts/release.sh <version>` zips it
+- Only one app instance can own the socket; set `NOTCH_SOCKET` to run a second copy
+- If `open "notch://..."` starts a second copy of the app instead of reaching the
+  running one, Launch Services knows another Notch.app with the same bundle id
+  (an old build somewhere). Delete the old copy and re-register the right one:
+  `/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f dist/Notch.app`
+
 ## Immediate task
-1. Run `swift build` and fix any compile errors in the step 1 code.
-2. Run `swift run` and verify: the shape lines up with the notch, it opens on
-   hover and closes on leave, menu bar items next to the notch stay clickable
-   while closed.
-3. Then start step 2: design the activity model, the `notch` CLI and the pill UI.
+Hands-on checks the user must do at the Mac (nothing here can be seen from a shell):
+1. Shape lines up with the notch, opens on hover, closes on leave, menu bar items
+   beside the notch stay clickable while closed.
+2. Run `examples/notch-run-demo.sh` and watch the pill, the ring, the banner.
+3. Play something in Music, check the compact equalizer and the card controls
+   (an Automation prompt appears the first time).
+4. Drag a file from Finder onto the notch, then drag it back out to the Desktop.
+5. Open dist/Notch.app, grant Calendars, check the next event row and Join.
+6. Decide the licence, then follow docs/LAUNCH_CHECKLIST.md.
 
 ## Working preferences
 - Explain Swift concepts briefly when they first appear, I come from web work.
