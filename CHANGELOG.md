@@ -19,6 +19,13 @@ First public version. Nothing has shipped before this.
 - Live activities: a compact pill either side of the notch while something
   runs, a banner under the notch when it finishes or fails, optional sound,
   and a list in the open notch.
+- Clickable activities: `--url` on every command. Clicking a row or the banner
+  opens the link.
+- `notch wait`: a waiting state for things that need you, announced and then
+  pulsing until the next update.
+- `notch timer 25m "Focus"`: countdowns the app runs on its own.
+- Built in sources with `notch install shell`, `notch install claude` and
+  `notch install git`, each with an `uninstall`.
 - Local Unix socket with a one JSON line per request protocol (version 1).
   `NOTCH_SOCKET` overrides the socket path.
 - `notch://` URL scheme, available from the bundled app.

@@ -40,6 +40,10 @@ enum NotchCLI {
         if name == "run" {
             return try RunCommand.execute(try ParsedArguments(Array(arguments.dropFirst())))
         }
+        // Hooks read their input from stdin and must never fail the caller.
+        if name == "hook" {
+            return HookCommands.execute(Array(arguments.dropFirst()))
+        }
 
         let parsed = try ParsedArguments(arguments)
         if parsed.has("help") || name == "help" || name == "--help" {
@@ -70,7 +74,32 @@ enum NotchCLI {
                 subtitle: parsed.options["subtitle"],
                 progress: try parsed.number("progress"),
                 icon: parsed.options["icon"],
-                source: parsed.options["source"]
+                source: parsed.options["source"],
+                url: try checkedURL(parsed)
+            )
+            let response = try expectOK(client.send(request))
+            print(line: response.id ?? id)
+            return ExitCode.ok
+
+        case "timer":
+            guard let length = words.first else { throw UsageError("timer needs a length, for example 25m") }
+            guard let seconds = DurationText.parse(length) else {
+                throw UsageError("cannot read '\(length)' as a length; try 25m, 90s, 1h30m or 1:30")
+            }
+            if let problem = ActivityLimits.durationProblem(seconds) { throw UsageError(problem) }
+            try parsed.rejectExtraPositionals(allowed: 3, command: "timer")
+            let id = parsed.options["id"] ?? ActivityLimits.randomID()
+            try checkID(id)
+            let request = Request(
+                command: .push,
+                id: id,
+                title: words.dropFirst().first ?? parsed.options["title"] ?? "Timer",
+                subtitle: parsed.options["subtitle"],
+                icon: parsed.options["icon"],
+                source: parsed.options["source"] ?? "timer",
+                sound: parsed.has("sound") ? true : nil,
+                url: try checkedURL(parsed),
+                duration: seconds
             )
             let response = try expectOK(client.send(request))
             print(line: response.id ?? id)
@@ -87,20 +116,27 @@ enum NotchCLI {
                 subtitle: parsed.options["subtitle"],
                 progress: try parsed.number("progress"),
                 icon: parsed.options["icon"],
-                source: parsed.options["source"]
+                source: parsed.options["source"],
+                url: try checkedURL(parsed)
             )
             if request.title == nil && request.subtitle == nil && request.progress == nil
-                && request.icon == nil && request.source == nil {
-                throw UsageError("update needs at least one of --title, --subtitle, --progress, --icon")
+                && request.icon == nil && request.source == nil && request.url == nil {
+                throw UsageError("update needs at least one of --title, --subtitle, --progress, --icon, --url")
             }
             try expectOK(client.send(request))
             return ExitCode.ok
 
-        case "done", "fail":
+        case "done", "fail", "wait":
             try parsed.rejectExtraPositionals(allowed: 2, command: name)
             if let id = parsed.options["id"] { try checkID(id) }
+            let command: Request.Command
+            switch name {
+            case "done": command = .done
+            case "fail": command = .fail
+            default: command = .wait
+            }
             let request = Request(
-                command: name == "done" ? .done : .fail,
+                command: command,
                 id: parsed.options["id"],
                 // The title is positional, but --title is accepted too so the
                 // flag works the same way it does for push and update.
@@ -108,7 +144,8 @@ enum NotchCLI {
                 subtitle: parsed.options["subtitle"],
                 source: parsed.options["source"],
                 sound: parsed.has("sound") ? true : nil,
-                timeout: try parsed.number("timeout")
+                timeout: try parsed.number("timeout"),
+                url: try checkedURL(parsed)
             )
             try expectOK(client.send(request))
             return ExitCode.ok
@@ -143,6 +180,13 @@ enum NotchCLI {
             print(line: "ok (protocol \(response.version))")
             return ExitCode.ok
 
+        case "install", "uninstall":
+            guard let target = words.first else {
+                throw UsageError("\(name) needs one of: shell, claude, git")
+            }
+            try parsed.rejectExtraPositionals(allowed: 2, command: name)
+            return try InstallCommand.execute(target: target, remove: name == "uninstall", parsed: parsed)
+
         default:
             throw UsageError("unknown command '\(name)'")
         }
@@ -150,6 +194,13 @@ enum NotchCLI {
 
     private static func checkID(_ id: String) throws {
         if let problem = ActivityLimits.idProblem(id) { throw UsageError(problem) }
+    }
+
+    /// The --url option, checked here so a typo fails before the app is asked.
+    private static func checkedURL(_ parsed: ParsedArguments) throws -> String? {
+        guard let text = parsed.options["url"] else { return nil }
+        if let problem = ActivityLimits.urlProblem(text) { throw UsageError(problem) }
+        return text
     }
 
     /// Turns an `ok: false` answer into an error with exit code 1.

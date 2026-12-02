@@ -29,8 +29,9 @@ but the project has not had its first public release. See
 | Feature | What it does | Status |
 | --- | --- | --- |
 | iNotch shell | A black shape exactly over the notch. Opens on hover, closes when you leave. Spring animation. Screens without a notch get a pill at the top. | Working |
-| `notch` command | Post, update and finish activities from any shell. Prints ids so scripts can track them. `notch run` wraps a command and reports its exit status. | In 0.1.0 |
-| Live activity pill | A running activity shows a compact pill either side of the notch. Finished ones show a banner under it. | In 0.1.0 |
+| `notch` command | Post, update and finish activities from any shell. Prints ids so scripts can track them. `notch run` wraps a command and reports its exit status. `notch timer` counts down, `notch wait` says something needs you. | In 0.1.0 |
+| Live activity pill | A running activity shows a compact pill either side of the notch. Finished ones show a banner under it. One that needs you pulses. Click a row or banner to open its link. | In 0.1.0 |
+| Built in sources | `notch install shell`, `notch install claude`, `notch install git`: terminal commands over 10 seconds, Claude Code sessions, and git pushes, with nothing to write. | In 0.1.0 |
 | Local socket and URL scheme | Any language can talk to the app over a Unix socket with one JSON line per request. `notch://` links work from the bundled app. | In 0.1.0 |
 | Now playing | Music and Spotify, read through Apple events. Title, artist, artwork and play controls in the open notch. | In 0.1.0, deliberately small |
 | Volume and brightness HUD | A small indicator in the notch when volume or brightness changes. | In 0.1.0 |
@@ -121,9 +122,23 @@ notch run --title "Tests" --sound -- npm test
 # A one off announcement, no running activity needed.
 notch done "Build finished" --sound
 
+# A link opens when you click the row or the banner.
+notch done "Preview deployed" --url "https://my-app-git-feature.vercel.app"
+
+# Something needs you: announced, then pulsing until the next update.
+notch wait "Claude needs you" --id claude --subtitle "Allow Bash?" --sound
+
+# A countdown the app runs by itself.
+notch timer 25m "Focus" --sound
+
 # See what the app holds, then clear it.
 notch list
 notch clear
+
+# Turn on the built in sources. Each has a matching uninstall.
+notch install shell     # terminal commands longer than 10 seconds
+notch install claude    # Claude Code sessions
+notch install git       # git push in this repository
 ```
 
 Full reference: [docs/CLI.md](docs/CLI.md).

@@ -1,17 +1,23 @@
 #!/usr/bin/env bash
-# Git pre-push hook: run the checks inside `notch run` so the notch shows them
-# running and announces the result. Falls back to running the checks plainly
-# when the notch command or the app is not available, so a missing app never
-# blocks a push.
+# Git pre-push hook that does two things: shows the push itself in the notch
+# (the line `notch install git` writes), and runs your checks inside
+# `notch run` so the notch shows them running and announces the result.
+# Falls back to running the checks plainly when the notch command or the app
+# is not available, so a missing app never blocks a push.
 #
 # Install:
 #   cp examples/git-pre-push .git/hooks/pre-push
 #   chmod +x .git/hooks/pre-push
 #
+# Or, for the push display alone: notch install git
+#
 # Change CHECK to whatever your project runs before a push.
 set -euo pipefail
 
 CHECK=(npm test)
+
+# The push itself: a waiter posts done or fail once git exits.
+command -v notch >/dev/null 2>&1 && notch hook git-pre-push --git-pid "$PPID" "$@" 2>/dev/null || true
 
 if command -v notch >/dev/null 2>&1 && notch ping >/dev/null 2>&1; then
   # notch run exits with the command's own exit code, so git sees the same

@@ -27,6 +27,8 @@ enum RunCommand {
         if let problem = ActivityLimits.idProblem(id) { throw UsageError(problem) }
         let source = parsed.options["source"] ?? "cli"
         let sound = parsed.has("sound") ? true : nil
+        let url = parsed.options["url"]
+        if let url, let problem = ActivityLimits.urlProblem(url) { throw UsageError(problem) }
 
         let client = NotchClient()
         var appReachable = true
@@ -36,7 +38,8 @@ enum RunCommand {
                 id: id,
                 title: title,
                 icon: parsed.options["icon"],
-                source: source
+                source: source,
+                url: url
             )))
         } catch is ClientError {
             appReachable = false

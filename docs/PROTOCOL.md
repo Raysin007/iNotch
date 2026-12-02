@@ -50,32 +50,38 @@ and are optional.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `command` | string | One of `push`, `update`, `done`, `fail`, `remove`, `clear`, `list`, `ping`. |
+| `command` | string | One of `push`, `update`, `done`, `fail`, `wait`, `remove`, `clear`, `list`, `ping`. |
 | `id` | string | Activity id. Clients choose it so later requests find the same activity. |
 | `title` | string | Title. |
 | `subtitle` | string | Second line. |
 | `progress` | number | Percent, 0 to 100. Omit for indeterminate. Values outside the range are clamped. |
 | `icon` | string | SF Symbol name. |
 | `source` | string | Who posted it: `cli`, `url`, `git`, `agent` and so on. Free text. |
-| `sound` | boolean | Play a sound when the activity finishes. `done` and `fail` only. |
+| `sound` | boolean | Play a sound: on `done` and `fail` when the activity finishes, on `wait` at once, on a timer `push` when the time is up. |
 | `timeout` | number | Seconds to keep a finished activity before it disappears. Omit for the app default (60). |
+| `url` | string | Opened when the user clicks the activity. Any URL with a scheme (`https://`, `vscode://`, `file://`) or an absolute path. Relative paths and bare host names are refused. |
+| `duration` | number | `push` only. Seconds the activity runs before the app marks it done on its own: a timer. The app fills in `progress` from the time left. At most 86400. |
 
 ### Commands
 
 | Command | Effect | Fields used |
 | --- | --- | --- |
-| `push` | Create an activity, or replace one with the same id. State becomes `running`. | `id`, `title`, `subtitle`, `progress`, `icon`, `source` |
-| `update` | Change fields of a running activity. Only fields present in the request change. | `id` (required), `title`, `subtitle`, `progress`, `icon` |
-| `done` | Mark an activity succeeded. | `id`, `title`, `subtitle`, `sound`, `timeout` |
-| `fail` | Mark an activity failed. | `id`, `title`, `subtitle`, `sound`, `timeout` |
+| `push` | Create an activity, or replace one with the same id. State becomes `running`. With `duration`, a timer. | `id`, `title`, `subtitle`, `progress`, `icon`, `source`, `url`, `duration`, `sound` |
+| `update` | Change fields of a live activity. Only fields present in the request change. A `waiting` activity goes back to `running`. | `id` (required), `title`, `subtitle`, `progress`, `icon`, `url` |
+| `done` | Mark an activity succeeded. | `id`, `title`, `subtitle`, `sound`, `timeout`, `url` |
+| `fail` | Mark an activity failed. | `id`, `title`, `subtitle`, `sound`, `timeout`, `url` |
+| `wait` | Mark an activity as waiting for the user. Announced like a finished one, but stays live. | `id`, `title`, `subtitle`, `sound`, `url` |
 | `remove` | Remove an activity immediately, whatever its state. | `id` (required) |
 | `clear` | Remove every activity. | none |
 | `list` | Return every activity the app holds. | none |
 | `ping` | Health check. | none |
 
-For `done` and `fail` without an `id`, the app finishes the most recently
-updated running activity, or creates a new, already finished activity when
-nothing is running. The CLI relies on this for `notch done "Build finished"`.
+For `done`, `fail` and `wait` without an `id`, the app picks the most recently
+updated running activity, or creates a new activity in that state when nothing
+is running. The CLI relies on this for `notch done "Build finished"`.
+
+A `push` without `url` keeps the link the activity already had, like `source`.
+A `push` with `duration` restarts the countdown even when the id is running.
 
 Example request lines:
 
@@ -83,7 +89,9 @@ Example request lines:
 {"command":"push","id":"deploy","title":"Deploying site","progress":40}
 {"command":"update","id":"deploy","progress":70}
 {"command":"done","id":"deploy","title":"Site is live","sound":true}
-{"command":"fail","id":"deploy","subtitle":"exit code 1"}
+{"command":"fail","id":"deploy","subtitle":"exit code 1","url":"https://ci.example.com/runs/42"}
+{"command":"wait","id":"agent","title":"Claude needs you","subtitle":"Allow Bash?","sound":true}
+{"command":"push","id":"focus","title":"Focus","duration":1500,"sound":true}
 {"command":"list"}
 ```
 
@@ -119,12 +127,14 @@ The objects inside `activities`.
 | `title` | string | Title. |
 | `subtitle` | string | Optional second line. |
 | `progress` | number | Percent 0 to 100, or absent when indeterminate. |
-| `state` | string | `running`, `succeeded` or `failed`. |
+| `state` | string | `running`, `waiting`, `succeeded` or `failed`. `waiting` counts as live. |
 | `icon` | string | Optional SF Symbol name. |
 | `source` | string | Who posted it. |
 | `startedAt` | string | ISO 8601 date when the activity was created. |
 | `updatedAt` | string | ISO 8601 date of the last change. |
-| `endedAt` | string | ISO 8601 date when it finished. Absent while running. |
+| `endedAt` | string | ISO 8601 date when it finished. Absent while running or waiting. |
+| `url` | string | Optional link, as given. |
+| `endsAt` | string | Timers only: ISO 8601 date when the countdown ends. Cleared when it finishes. |
 
 ## URL scheme
 

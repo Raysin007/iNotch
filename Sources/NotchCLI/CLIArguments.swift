@@ -34,9 +34,13 @@ struct ParsedArguments {
     var rest: [String] = []
 
     /// Options that expect a value after them.
-    static let valueOptions: Set<String> = ["id", "title", "subtitle", "progress", "icon", "source", "timeout"]
+    static let valueOptions: Set<String> = [
+        "id", "title", "subtitle", "progress", "icon", "source", "timeout", "url",
+        // notch hook git-*
+        "git-pid", "remote",
+    ]
     /// Options that stand alone.
-    static let flagOptions: Set<String> = ["sound", "json", "help", "version"]
+    static let flagOptions: Set<String> = ["sound", "json", "help", "version", "force"]
 
     init(_ arguments: [String]) throws {
         var index = 0

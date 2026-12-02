@@ -86,6 +86,32 @@ open "notch://done?id=deploy&sound=1"
 
 Field names are the same as in the JSON protocol. There is no reply.
 
+## The built in sources
+
+Before writing anything, try the three sources that ship with the CLI. Each is
+one command and one to undo:
+
+```bash
+notch install shell     # terminal commands longer than 10 seconds
+notch install claude    # Claude Code sessions: working, needs you, finished
+notch install git       # git push in the current repository
+```
+
+Details in [CLI.md](CLI.md#notch-install-shellclaudegit-and-notch-uninstall-).
+The rest of this page is for sources of your own.
+
+## Three states worth knowing
+
+- `running` is the default after `push`.
+- `wait` marks an activity as needing the user. The notch announces it, then
+  keeps it pulsing until the next `push` or `update`. Use it whenever your tool
+  stops to ask a question.
+- A `push` with `duration` (seconds) is a timer the app runs by itself.
+
+And one field: `url`. Give every activity a link where that makes sense, such
+as the CI run, the deploy preview or the log file. The user clicks the row or
+the banner and lands there.
+
 ## Patterns
 
 Every example below is also a file in [examples/](../examples/).
@@ -103,14 +129,18 @@ notch run -- docker compose build
 
 ### A git pre-push hook
 
-Run the checks you want before a push, inside `notch run`, so the notch shows
-them running and tells you the result. Save as `.git/hooks/pre-push` and
-`chmod +x` it. File: `examples/git-pre-push`.
+`notch install git` writes the hook that shows the push itself. If you also
+run checks before a push, wrap them in `notch run` so the notch shows them
+running and tells you the result. File: `examples/git-pre-push`.
 
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Show the push itself (what `notch install git` writes).
+command -v notch >/dev/null 2>&1 && notch hook git-pre-push --git-pid "$PPID" "$@" 2>/dev/null || true
+
+# Then the checks, inside notch run when the app is up.
 if command -v notch >/dev/null 2>&1 && notch ping >/dev/null 2>&1; then
   exec notch run --title "Pre-push checks" --source git --sound -- npm test
 fi
@@ -148,41 +178,32 @@ endif
 
 ### Claude Code hooks
 
-Claude Code can run a command before a tool call and when the agent stops. The
-snippet below pushes an activity whenever Claude runs a shell command and marks
-it done when the session finishes. This is an example to adapt: check the hook
-names and the JSON shape against your version of Claude Code before you rely on
-it. Goes in `.claude/settings.json`. File: `examples/claude-code-hooks.json`.
+`notch install claude` adds these to `~/.claude/settings.json`. The same
+entries work in a project's `.claude/settings.json` if you prefer per project
+hooks. File: `examples/claude-code-hooks.json`.
 
 ```json
 {
   "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "notch push \"Claude is running a command\" --id claude-code --icon terminal --source agent >/dev/null 2>&1 || true"
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "notch done \"Claude finished\" --id claude-code --sound >/dev/null 2>&1 || true"
-          }
-        ]
-      }
-    ]
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "notch hook claude" }] }],
+    "PreToolUse":       [{ "hooks": [{ "type": "command", "command": "notch hook claude" }] }],
+    "Notification":     [{ "hooks": [{ "type": "command", "command": "notch hook claude" }] }],
+    "Stop":             [{ "hooks": [{ "type": "command", "command": "notch hook claude" }] }],
+    "SessionEnd":       [{ "hooks": [{ "type": "command", "command": "notch hook claude" }] }]
   }
 }
 ```
 
-The `|| true` keeps the hook from failing when the app is not running.
+`notch hook claude` reads the event JSON on stdin and maps it to one activity
+per session: `push` on a prompt, `update` with the tool or command before each
+tool call, `wait` on a permission or question notification, `done` on stop,
+`remove` when the session ends. It prints nothing and always exits 0, which
+matters because Claude Code shows a hook's stdout in the conversation
+([hooks reference](https://code.claude.com/docs/en/hooks)). Add `--sound` to
+the command for a Ping when Claude needs you.
+
+Other agents work the same way with the plain commands: `notch push` when a
+run starts, `notch wait` when it stops to ask, `notch done` at the end.
 
 ### A deploy script with progress
 
