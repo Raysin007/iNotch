@@ -1,27 +1,125 @@
+import Combine
+import NotchProtocol
 import SwiftUI
 
-/// State shared between the controller (AppKit side) and the SwiftUI view.
+/// State shared between the controller (AppKit side), the feature services and
+/// the SwiftUI views. Services write into it, views read from it, and the
+/// `presentation` property decides what the notch looks like right now.
 @MainActor
 final class NotchViewModel: ObservableObject {
-    /// True while the notch is expanded.
-    @Published var isOpen = false
+    // MARK: Inputs written by the controller
 
+    /// True while the pointer is over the notch or the open content.
+    @Published var isHovering = false
+    /// True while a file drag hovers the notch. Opens it so the shelf can take the drop.
+    @Published var isDragHovering = false
     /// Size of the physical notch (or fallback pill). Set by the controller.
     @Published var notchSize = CGSize(width: 190, height: 32)
 
-    /// Size of the expanded panel content.
-    let openSize = CGSize(width: 560, height: 190)
+    // MARK: Inputs written by the feature services
 
-    /// Radius of the small outward curves where the shape meets the screen edge.
-    var topRadius: CGFloat { isOpen ? 14 : 6 }
+    /// Live activities, newest update first. Owned by `ActivityStore`.
+    @Published var activities: [Activity] = []
+    /// A just-finished activity being announced below the notch, if any.
+    @Published var alert: Activity?
+    /// Transient volume or brightness indicator.
+    @Published var hud: HUDState?
+    @Published var nowPlaying: NowPlayingInfo?
+    @Published var mediaStatus: FeatureStatus = .idle
+    @Published var shelfItems: [ShelfItem] = []
+    @Published var nextEvent: CalendarEvent?
+    @Published var calendarStatus: FeatureStatus = .idle
 
-    /// Radius of the two bottom corners.
-    var bottomRadius: CGFloat { isOpen ? 26 : 10 }
+    // MARK: Presentation
 
-    /// The closed shape is the notch plus the two "ears" that flare out at the top.
-    var closedSize: CGSize {
-        CGSize(width: notchSize.width + 2 * 6, height: notchSize.height)
+    /// Every state the shape can be in, from smallest to largest.
+    enum Presentation: Equatable {
+        /// Just the notch. Nothing to show.
+        case closed
+        /// The notch with small wings either side: a running activity, now
+        /// playing, or the volume/brightness HUD.
+        case compact
+        /// A finished activity announced in a banner hanging below the notch.
+        case alert
+        /// Fully expanded, because the pointer hovers it or a file is dragged over it.
+        case open
     }
 
-    var currentSize: CGSize { isOpen ? openSize : closedSize }
+    /// What the compact wings show, in priority order.
+    enum CompactContent: Equatable {
+        case hud(HUDState)
+        case activity(Activity)
+        case nowPlaying(NowPlayingInfo)
+    }
+
+    var presentation: Presentation {
+        if isHovering || isDragHovering { return .open }
+        if alert != nil { return .alert }
+        if compactContent != nil { return .compact }
+        return .closed
+    }
+
+    var isOpen: Bool { presentation == .open }
+
+    /// The activity the compact pill follows: the most recently updated running one.
+    var activeActivity: Activity? {
+        activities.first(where: \.isRunning)
+    }
+
+    var compactContent: CompactContent? {
+        if let hud { return .hud(hud) }
+        if let activeActivity { return .activity(activeActivity) }
+        if let nowPlaying, nowPlaying.isPlaying { return .nowPlaying(nowPlaying) }
+        return nil
+    }
+
+    // MARK: Geometry per presentation
+
+    let openSize = NotchTheme.Size.open
+
+    /// The closed shape is the notch plus two small ears that flare out at the top.
+    var closedSize: CGSize {
+        CGSize(width: notchSize.width + 2 * NotchTheme.Size.ear, height: notchSize.height)
+    }
+
+    var compactSize: CGSize {
+        CGSize(
+            width: notchSize.width + 2 * (NotchTheme.Size.wing + NotchTheme.Size.ear),
+            height: notchSize.height
+        )
+    }
+
+    var alertSize: CGSize {
+        CGSize(
+            width: max(NotchTheme.Size.alertWidth, notchSize.width + 2 * NotchTheme.Size.ear),
+            height: notchSize.height + NotchTheme.Size.alertExtraHeight
+        )
+    }
+
+    var currentSize: CGSize {
+        switch presentation {
+        case .closed: return closedSize
+        case .compact: return compactSize
+        case .alert: return alertSize
+        case .open: return openSize
+        }
+    }
+
+    /// Radius of the small outward curves where the shape meets the screen edge.
+    var topRadius: CGFloat {
+        switch presentation {
+        case .closed, .compact: return NotchTheme.Radius.earClosed
+        case .alert, .open: return NotchTheme.Radius.earOpen
+        }
+    }
+
+    /// Radius of the two bottom corners.
+    var bottomRadius: CGFloat {
+        switch presentation {
+        case .closed: return NotchTheme.Radius.bottomClosed
+        case .compact: return NotchTheme.Radius.bottomCompact
+        case .alert: return NotchTheme.Radius.bottomAlert
+        case .open: return NotchTheme.Radius.bottomOpen
+        }
+    }
 }

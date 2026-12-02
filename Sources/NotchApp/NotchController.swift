@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 /// Owns the panel, tracks the pointer and decides when the notch opens and closes.
@@ -11,6 +12,7 @@ final class NotchController {
     private var eventMonitors: [Any] = []
     private var screenObserver: NSObjectProtocol?
     private var closeTask: Task<Void, Never>?
+    private var modelSubscription: AnyCancellable?
 
     /// Transparent margin around the open shape, so its shadow is not clipped.
     private let panelMargin: CGFloat = 40
@@ -34,6 +36,15 @@ final class NotchController {
                 self?.rebuildPanel()
             }
         }
+
+        // The panel only takes clicks while the notch is open. `objectWillChange`
+        // fires before the model changes, so wait one run loop turn and read
+        // the new state then.
+        modelSubscription = model.objectWillChange
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                self?.syncPanelInteractivity()
+            }
     }
 
     // MARK: - Panel
@@ -66,13 +77,22 @@ final class NotchController {
         }
     }
 
+    private func syncPanelInteractivity() {
+        guard let panel else { return }
+        let interactive = model.isOpen
+        if panel.ignoresMouseEvents == interactive {
+            panel.ignoresMouseEvents = !interactive
+        }
+    }
+
     // MARK: - Pointer tracking
 
     private func installMouseMonitors() {
         let mask: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged]
 
         // Global: pointer events delivered to other apps (the normal case, since
-        // this app never becomes active).
+        // this app never becomes active). Mouse moves need no Accessibility
+        // permission, only key events do.
         let global = NSEvent.addGlobalMonitorForEvents(matching: mask) { [weak self] _ in
             Task { @MainActor [weak self] in
                 self?.pointerMoved()
@@ -96,17 +116,25 @@ final class NotchController {
         geometry?.topCenteredRect(size: model.openSize).insetBy(dx: -8, dy: -8)
     }
 
+    /// The area that opens the notch: the notch itself, plus whatever the shape
+    /// currently covers (the compact wings or the alert banner).
+    private var hotZone: CGRect? {
+        guard let geometry else { return nil }
+        let shape = geometry.topCenteredRect(size: model.currentSize).insetBy(dx: -10, dy: -6)
+        return geometry.hotZone.union(shape)
+    }
+
     private func pointerMoved() {
-        guard let geometry else { return }
+        guard geometry != nil else { return }
         let pointer = NSEvent.mouseLocation
 
-        if model.isOpen {
+        if model.isHovering {
             if let openRect, openRect.contains(pointer) {
                 cancelScheduledClose()
             } else {
                 scheduleClose()
             }
-        } else if geometry.hotZone.contains(pointer) {
+        } else if let hotZone, hotZone.contains(pointer) {
             open()
         }
     }
@@ -115,10 +143,9 @@ final class NotchController {
 
     private func open() {
         cancelScheduledClose()
-        guard !model.isOpen else { return }
+        guard !model.isHovering else { return }
 
-        model.isOpen = true
-        panel?.ignoresMouseEvents = false
+        model.isHovering = true
 
         // A light trackpad tap, like the system uses for alignment guides.
         NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .default)
@@ -126,11 +153,10 @@ final class NotchController {
 
     private func close() {
         closeTask = nil
-        guard model.isOpen else { return }
-
-        model.isOpen = false
-        // Closed again: clicks around the notch go to the apps underneath.
-        panel?.ignoresMouseEvents = true
+        guard model.isHovering else { return }
+        model.isHovering = false
+        // A drag that left the notch should not keep it open either.
+        model.isDragHovering = false
     }
 
     private func scheduleClose() {

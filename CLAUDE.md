@@ -75,6 +75,15 @@ How it works:
 - All controller and model classes are `@MainActor`.
 - Only one screen is used: the built-in notched display, else the main screen.
 
+## Build environment constraints
+- The machine has Command Line Tools only, no Xcode. With this SDK, SwiftUI's
+  `@State` is a macro whose plugin ships only with Xcode, so `@State` does not
+  compile. Use `@StateObject private var x = Local(value)` (see NotchTheme.swift)
+  and read `x.value`. `@StateObject`, `@ObservedObject`, `@Binding`,
+  `@Environment`, `@AppStorage`, `@Observable` all work.
+- Tests use swift-testing (`import Testing`), which works with `swift test` here.
+  XCTest is not available.
+
 ## Known risks
 - Now-playing data relies on Apple's private MediaRemote framework, which has
   been blocked for third-party apps since macOS 15.4. The open-source
