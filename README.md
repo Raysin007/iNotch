@@ -37,6 +37,8 @@ but the project has not had its first public release. See
 | Volume and brightness HUD | A small indicator in the notch when volume or brightness changes. | In 0.1.0 |
 | File shelf | Drop files on the notch, drag them out again later. | In 0.1.0 |
 | Terminal in the notch | A home icon and a terminal icon sit in the top left of the open notch. The terminal is a full shell (your login shell, colours, vim and htop work) that keeps running while the notch is closed. | In 0.1.0 |
+| Clipboard history | A clipboard icon in the top right of the open notch shows what you copied recently. Click an entry to copy it again. Kept in memory only, never written to disk; password manager entries are skipped. | In 0.1.0 |
+| Battery | Battery level and charging state in the top right of the open notch. | In 0.1.0 |
 | Month calendar | Current month with navigation controls, today highlight, and a marker for the next event. Event data needs the bundled app and calendar permission. | In 0.1.0 |
 | Settings window | Settings in the status bar menu: switch each feature on or off, including terminal commands and git push, see which permission is missing and jump to it, connect Claude Code, open at login. | In 0.1.0 |
 
@@ -170,7 +172,16 @@ iNotch asks for permission only when a feature needs it.
   feature. macOS 14 requires full access to read events
   ([requestFullAccessToEvents](https://developer.apple.com/documentation/eventkit/ekeventstore/requestfullaccesstoevents(completion:))).
   Without the bundle the section shows a hint and never asks.
-- Nothing else. Hover detection uses a global mouse monitor, which needs no
+- Paste from Other Apps (macOS 15.4 and later). Clipboard history reads the
+  clipboard in the background, which macOS only allows silently when iNotch is
+  set to Allow under Privacy & Security > Paste from Other Apps
+  ([NSPasteboard](https://developer.apple.com/documentation/appkit/nspasteboard),
+  see `accessBehavior` in AppKit's NSPasteboard.h). Until then iNotch reads
+  nothing and the clipboard tab shows a button that takes you there.
+- Nothing else. Battery level comes from IOKit's power source API, which needs
+  no permission
+  ([IOPowerSources.h](https://developer.apple.com/documentation/iokit/iopowersources_h)).
+  Hover detection uses a global mouse monitor, which needs no
   Accessibility permission; only key events do
   ([addGlobalMonitorForEvents](https://developer.apple.com/documentation/appkit/nsevent/addglobalmonitorforevents(matching:handler:))).
 
@@ -182,12 +193,12 @@ private, and the HUD simply does nothing if it stops working.
 Every feature apart from live activities can be switched off in Settings
 (status bar icon, then Settings). The same switches are plain defaults keys,
 read at launch: `nowPlaying`, `volumeHUD`, `brightnessHUD`, `shelf`,
-`calendar`, for example
+`calendar`, `clipboard`, `battery`, for example
 `defaults write com.notchapp.Notch brightnessHUD -bool false`.
 
 ## Out of scope for v1
 
-Mirror, games, weather, habit trackers, clipboard manager, notes, teleprompter,
+Mirror, games, weather, habit trackers, notes, teleprompter,
 screen recorder, colour picker, notification quick reply, AI features.
 
 ## Project layout
@@ -217,6 +228,9 @@ Sources/NotchCore/             the app as a library so tests can import it
   HUD/                         volume and brightness monitor and views
   Shelf/                       file shelf store and views
   Calendar/                    calendar service and views
+  Terminal/                    the notch terminal (SwiftTerm)
+  Clipboard/                   clipboard history store and views
+  Battery/                     battery monitor and the top right bar
 Sources/NotchCLI/              the notch command
 Tests/NotchAppTests/           swift-testing tests for NotchCore
 Tests/NotchProtocolTests/      swift-testing tests for the protocol

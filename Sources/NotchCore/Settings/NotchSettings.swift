@@ -21,6 +21,8 @@ final class NotchSettings: ObservableObject {
         case brightnessHUD
         case shelf
         case calendar
+        case clipboard
+        case battery
 
         var id: String { rawValue }
         /// The UserDefaults key. `brightnessHUD` keeps the key the brightness
@@ -34,6 +36,8 @@ final class NotchSettings: ObservableObject {
             case .brightnessHUD: return "Brightness indicator"
             case .shelf: return "File shelf"
             case .calendar: return "Calendar"
+            case .clipboard: return "Clipboard history"
+            case .battery: return "Battery"
             }
         }
 
@@ -44,6 +48,8 @@ final class NotchSettings: ObservableObject {
             case .brightnessHUD: return "A small level in the notch when you press the brightness keys."
             case .shelf: return "Drop files on the notch and drag them out again later."
             case .calendar: return "Your next event with a Join button, and a month grid."
+            case .clipboard: return "The last 50 things you copied, in the top right of the notch. Kept in memory only; entries password managers mark as private are skipped."
+            case .battery: return "Battery level in the top right of the open notch."
             }
         }
     }

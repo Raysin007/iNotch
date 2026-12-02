@@ -246,7 +246,8 @@ struct SettingsView: View {
         case .nowPlaying: return model.mediaStatus
         case .calendar: return model.calendarStatus
         case .brightnessHUD: return model.brightnessStatus
-        case .volumeHUD, .shelf: return nil
+        case .clipboard: return model.clipboardStatus
+        case .volumeHUD, .shelf, .battery: return nil
         }
     }
 }
@@ -268,7 +269,14 @@ private struct FeatureRow: View {
                         Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                         Text(hint).font(.caption)
                         if let pane = settingsPane {
-                            Button("Open System Settings") { NSWorkspace.shared.open(pane) }
+                            Button("Open System Settings") {
+                                // The clipboard has to ask once before macOS lists iNotch there.
+                                if feature == .clipboard, let store = ClipboardStore.active {
+                                    store.requestAccess()
+                                } else {
+                                    NSWorkspace.shared.open(pane)
+                                }
+                            }
                                 .controlSize(.small)
                         }
                     }
@@ -285,6 +293,7 @@ private struct FeatureRow: View {
         switch feature {
         case .nowPlaying: return URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")
         case .calendar: return URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")
+        case .clipboard: return ClipboardStore.settingsURL
         default: return nil
         }
     }

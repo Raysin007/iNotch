@@ -106,6 +106,8 @@ enum NotchTheme {
         static let tabButton: CGFloat = 24
         /// Text size in the notch terminal. 11pt fits about 90 columns by 15 rows.
         static let terminalFontSize: CGFloat = 11
+        /// The thumbnail or icon at the start of a clipboard row.
+        static let clipboardPreview: CGFloat = 28
     }
 
     // MARK: Shadow under the shape when it is not closed

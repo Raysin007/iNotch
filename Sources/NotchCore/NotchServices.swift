@@ -14,6 +14,8 @@ final class NotchServices {
     let hud: HUDMonitor
     let shelf: ShelfStore
     let calendar: CalendarService
+    let clipboard: ClipboardStore
+    let battery: BatteryMonitor
 
     private var running: Set<NotchSettings.Feature> = []
     private var settingsWatch: AnyCancellable?
@@ -27,6 +29,8 @@ final class NotchServices {
         hud = HUDMonitor(model: model)
         shelf = ShelfStore(model: model)
         calendar = CalendarService(model: model)
+        clipboard = ClipboardStore(model: model)
+        battery = BatteryMonitor(model: model)
     }
 
     func start() {
@@ -89,6 +93,16 @@ final class NotchServices {
                 model.eventDays = []
                 model.calendarStatus = .idle
             }
+        case .clipboard:
+            model.isClipboardEnabled = on
+            if on {
+                clipboard.start()
+            } else {
+                clipboard.stop()
+                if model.openTab == .clipboard { model.openTab = .home }
+            }
+        case .battery:
+            if on { battery.start() } else { battery.stop() }
         }
     }
 }

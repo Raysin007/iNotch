@@ -44,6 +44,7 @@ final class NotchViewModel: ObservableObject {
     enum OpenTab: Equatable {
         case home
         case terminal
+        case clipboard
     }
 
     /// Kept while the notch closes, so it opens again where the user left it.
@@ -52,6 +53,15 @@ final class NotchViewModel: ObservableObject {
     /// notch then stays open when the pointer leaves, until the user clicks
     /// somewhere else.
     @Published var isTerminalFocused = false
+
+    /// Recent copies, newest first. Owned by `ClipboardStore`.
+    @Published var clipboardItems: [ClipboardItem] = []
+    /// False when clipboard history is switched off: no icon, no watching.
+    @Published var isClipboardEnabled = true
+    /// Whether macOS lets iNotch read the clipboard in the background.
+    @Published var clipboardStatus: FeatureStatus = .idle
+    /// The internal battery, or nil on a Mac without one (or when switched off).
+    @Published var battery: BatteryState?
 
     // MARK: Presentation
 

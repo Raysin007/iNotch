@@ -31,6 +31,9 @@ First public version. Nothing has shipped before this.
   SwiftTerm (MIT). The shell keeps running while the notch is closed; Cmd-C,
   Cmd-V, Cmd-A and Cmd-K work; the notch stays open while you type and closes
   when you click elsewhere.
+- Clipboard history and battery in the top right of the open notch. The
+  history is kept in memory only, skips password manager entries, and reads
+  only once iNotch is allowed under Paste from Other Apps (macOS 15.4+).
 - Settings window from the status bar menu: feature switches with permission
   status and a button to the right System Settings pane, switches for the
   built in sources (git for every repository through a global hooks folder

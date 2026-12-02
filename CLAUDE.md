@@ -53,9 +53,15 @@ URL scheme or local socket feeding an activity queue in the app.
    terminal tab shows (hover never takes the keyboard); stays open while typing,
    closes after a click elsewhere. Shell run, output, exit and restart unit tested;
    the look, typing, Cmd-C/V and focus hand back not yet checked by eye
+9. Clipboard history and battery: top right of the open notch. A clipboard icon
+   switches to a history tab (memory only, 50 items, skips concealed entries such
+   as passwords, click to copy again). Reads only when macOS allows it in Privacy &
+   Security > Paste from Other Apps (macOS 15.4+), otherwise shows a hint and a
+   button. Battery level and charging from IOKit power sources. Store and battery
+   parsing unit tested; the tab, the permission flow and the icons not yet seen
 
 ## Explicitly out of scope for v1
-Mirror, games, weather, habit trackers, clipboard manager, notes, teleprompter,
+Mirror, games, weather, habit trackers, notes, teleprompter,
 screen recorder, color picker, notification quick-reply, AI features.
 
 ## Later paid candidates (not now)
@@ -101,6 +107,8 @@ Sources/NotchCore/               everything else, a library so tests can import 
   Calendar/              step 5: CalendarService (EventKit), CalendarSelection, MeetingLinkDetector, views
   Terminal/              step 8: NotchTerminalSession (owns the SwiftTerm view and the login shell for
                          the app's life), TerminalViews (NotchTerminalPanel, host view, NotchTabBar)
+  Clipboard/             step 9: ClipboardStore (polls changeCount, permission check), ClipboardViews
+  Battery/               step 9: BatteryMonitor (IOKit power sources), BatteryViews incl. NotchTrailingBar
   Settings/              step 7: NotchSettings (UserDefaults backed switches), SettingsWindow
                          (NSWindow + SwiftUI Form, system look rather than the notch theme)
 Sources/NotchCLI/        the `notch` command: main, CLIArguments, CLICommands, RunCommand, NotchClient, Usage,
@@ -176,6 +184,8 @@ Hands-on checks the user must do at the Mac (nothing here can be seen from a she
    try Cmd-C / Cmd-V, click outside: the notch closes and typing goes back to the app.
    Status bar icon > Settings: toggles switch features live; the window reads well.
    `notch timer 1m Tea --sound`, `notch wait "Needs you" --sound`, a `--url` click.
+   Top right: battery reads right; the clipboard icon opens the history, "Open System
+   Settings" lists iNotch under Paste from Other Apps, set Allow, copy things, click one.
 1. Shape lines up with the notch, opens on hover, closes on leave, menu bar items
    beside the notch stay clickable while closed.
 2. Run `examples/notch-run-demo.sh` and watch the pill, the ring, the banner.

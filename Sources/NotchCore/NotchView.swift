@@ -62,6 +62,7 @@ struct NotchView: View {
                 switch model.openTab {
                 case .home: OpenContentView(model: model)
                 case .terminal: NotchTerminalPanel()
+                case .clipboard: ClipboardPanel(model: model)
                 }
             }
             // Keep content clear of the physical notch and the side curves.
@@ -74,6 +75,12 @@ struct NotchView: View {
                 NotchTabBar(model: model)
                     .frame(height: model.notchSize.height)
                     .padding(.leading, model.topRadius + NotchTheme.Spacing.s3)
+            }
+            // Clipboard and battery mirror them on the right of the notch.
+            .overlay(alignment: .topTrailing) {
+                NotchTrailingBar(model: model)
+                    .frame(height: model.notchSize.height)
+                    .padding(.trailing, model.topRadius + NotchTheme.Spacing.s3)
             }
             .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .top)))
         }
