@@ -6,6 +6,9 @@ public enum ActivityLimits {
     public static let maxIDLength = 64
     public static let maxTitleLength = 200
     public static let maxSubtitleLength = 200
+    public static let maxURLLength = 2048
+    /// A timer may run for at most a day.
+    public static let maxDurationSeconds: Double = 24 * 3600
 
     /// Characters an id may contain: letters, digits, dot, underscore, dash.
     /// Kept small so ids are safe in URLs, shell scripts and log lines.
@@ -36,6 +39,33 @@ public enum ActivityLimits {
     public static func titleProblem(_ title: String) -> String? {
         if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "title must not be empty" }
         if title.count > maxTitleLength { return "title must be at most \(maxTitleLength) characters" }
+        return nil
+    }
+
+    /// Turns the `url` field into something `NSWorkspace` can open, or nil.
+    /// Accepts any URL with a scheme (`https://`, `file://`, `vscode://`) and
+    /// plain absolute or `~` paths, which become file URLs. A relative path
+    /// would mean nothing once it reaches the app, so it is refused.
+    public static func url(from text: String) -> URL? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.count <= maxURLLength else { return nil }
+        if trimmed.hasPrefix("/") || trimmed.hasPrefix("~") {
+            return URL(fileURLWithPath: (trimmed as NSString).expandingTildeInPath)
+        }
+        guard let url = URL(string: trimmed), let scheme = url.scheme, !scheme.isEmpty else { return nil }
+        if ["http", "https"].contains(scheme.lowercased()), (url.host ?? "").isEmpty { return nil }
+        return url
+    }
+
+    /// Explains why a url is rejected, or nil when it is fine.
+    public static func urlProblem(_ text: String) -> String? {
+        url(from: text) == nil ? "url must be a full link like https://example.com or an absolute path" : nil
+    }
+
+    /// Explains why a timer length is rejected, or nil when it is fine.
+    public static func durationProblem(_ seconds: Double) -> String? {
+        if !seconds.isFinite || seconds <= 0 { return "duration must be more than zero seconds" }
+        if seconds > maxDurationSeconds { return "duration must be at most 24 hours" }
         return nil
     }
 }

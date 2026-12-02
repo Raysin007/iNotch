@@ -66,7 +66,7 @@ struct RequestURLTests {
     @Test("a request turns back into the same URL")
     func roundTrip() throws {
         let original = Request(command: .push, id: "deploy", title: "Deploying site", progress: 40, sound: true)
-        let url = try #require(original.url)
+        let url = try #require(original.schemeURL)
         #expect(url.absoluteString == "notch://push?id=deploy&title=Deploying%20site&progress=40&sound=1")
         #expect(Request(url: url) == original)
     }
@@ -111,6 +111,32 @@ struct ActivityLimitsTests {
     }
 }
 
+@Suite("Activity links")
+struct ActivityLinkTests {
+    @Test("links that open")
+    func accepted() {
+        #expect(ActivityLimits.url(from: "https://github.com/x/y/actions/runs/1")?.host == "github.com")
+        #expect(ActivityLimits.url(from: "vscode://file/tmp/a.swift")?.scheme == "vscode")
+        #expect(ActivityLimits.url(from: "/tmp/build.log")?.isFileURL == true)
+        #expect(ActivityLimits.url(from: "~/Downloads")?.path.hasSuffix("/Downloads") == true)
+        #expect(ActivityLimits.url(from: " https://example.com ") != nil)
+    }
+
+    @Test("links that are refused", arguments: ["", "example.com", "build.log", "https://", "not a url", String(repeating: "a", count: 3000)])
+    func refused(text: String) {
+        #expect(ActivityLimits.url(from: text) == nil)
+        #expect(ActivityLimits.urlProblem(text) != nil)
+    }
+
+    @Test("timer lengths")
+    func durations() {
+        #expect(ActivityLimits.durationProblem(1500) == nil)
+        #expect(ActivityLimits.durationProblem(0) != nil)
+        #expect(ActivityLimits.durationProblem(.infinity) != nil)
+        #expect(ActivityLimits.durationProblem(25 * 3600) != nil)
+    }
+}
+
 @Suite("Duration text")
 struct DurationTextTests {
     @Test("formats")
@@ -122,5 +148,33 @@ struct DurationTextTests {
         #expect(DurationText.short(72) == "1m 12s")
         #expect(DurationText.short(3780) == "1h 03m")
         #expect(DurationText.short(-5) == "0.0s")
+    }
+
+    @Test("clock style countdown")
+    func clock() {
+        #expect(DurationText.clock(1500) == "25:00")
+        #expect(DurationText.clock(9) == "0:09")
+        #expect(DurationText.clock(8.2) == "0:09")
+        #expect(DurationText.clock(3900) == "1:05:00")
+        #expect(DurationText.clock(-1) == "0:00")
+    }
+
+    @Test("parsing timer lengths", arguments: [
+        ("25", 1500.0),
+        ("90s", 90.0),
+        ("1h30m", 5400.0),
+        ("1h", 3600.0),
+        ("2m 30s", 150.0),
+        ("1:30", 90.0),
+        ("1:30:00", 5400.0),
+        ("0.5h", 1800.0),
+    ])
+    func parse(text: String, seconds: Double) {
+        #expect(DurationText.parse(text) == seconds)
+    }
+
+    @Test("rejecting bad timer lengths", arguments: ["", "0", "abc", "5x", "1:2:3:4", "-5", "h", "1::30"])
+    func parseRejects(text: String) {
+        #expect(DurationText.parse(text) == nil)
     }
 }

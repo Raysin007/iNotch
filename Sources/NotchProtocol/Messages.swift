@@ -13,6 +13,8 @@ import Foundation
 ///     {"command":"update","id":"deploy","progress":70}
 ///     {"command":"done","id":"deploy","title":"Site is live","sound":true}
 ///     {"command":"fail","id":"deploy","subtitle":"exit code 1"}
+///     {"command":"wait","id":"agent","title":"Claude needs you"}
+///     {"command":"push","id":"focus","title":"Focus","duration":1500}
 ///     {"command":"list"}
 ///
 /// The same fields are accepted as query parameters by the URL scheme, for
@@ -27,6 +29,10 @@ public struct Request: Codable, Equatable, Sendable {
         case done
         /// Mark an activity failed.
         case fail
+        /// Mark an activity as waiting for the user. It stays live and is
+        /// announced like a finished one. A later `push` or `update` with the
+        /// same id puts it back to running.
+        case wait
         /// Remove an activity immediately, whatever its state.
         case remove
         /// Remove every activity.
@@ -51,6 +57,12 @@ public struct Request: Codable, Equatable, Sendable {
     /// Seconds to keep a finished activity on screen before it disappears.
     /// Nil uses the app default.
     public var timeout: Double?
+    /// Opened when the user clicks the activity. http, https, file or any
+    /// app's own scheme. A plain path is taken as a file.
+    public var url: String?
+    /// Seconds the activity runs on its own before the app marks it done
+    /// (`push` only). Makes a timer: the app fills in the progress.
+    public var duration: Double?
 
     public init(
         command: Command,
@@ -61,7 +73,9 @@ public struct Request: Codable, Equatable, Sendable {
         icon: String? = nil,
         source: String? = nil,
         sound: Bool? = nil,
-        timeout: Double? = nil
+        timeout: Double? = nil,
+        url: String? = nil,
+        duration: Double? = nil
     ) {
         self.command = command
         self.id = id
@@ -72,6 +86,8 @@ public struct Request: Codable, Equatable, Sendable {
         self.source = source
         self.sound = sound
         self.timeout = timeout
+        self.url = url
+        self.duration = duration
     }
 }
 

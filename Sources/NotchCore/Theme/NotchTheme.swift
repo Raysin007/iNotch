@@ -119,6 +119,8 @@ enum NotchTheme {
     static let quick = Animation.spring(response: 0.25, dampingFraction: 0.85)
     /// One full turn per second, for indeterminate rings.
     static let spin = Animation.linear(duration: 1).repeatForever(autoreverses: false)
+    /// Slow fade in and out for something that needs the user.
+    static let pulse = Animation.easeInOut(duration: 0.9).repeatForever(autoreverses: true)
 
     // MARK: Timing
 

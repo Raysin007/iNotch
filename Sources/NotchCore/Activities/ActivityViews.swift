@@ -16,24 +16,44 @@ extension Activity {
             return icon
         }
         switch state {
-        case .running: return "arrow.triangle.2.circlepath"
+        case .running: return isTimer ? "timer" : "arrow.triangle.2.circlepath"
+        case .waiting: return "hand.raised.fill"
         case .succeeded: return "checkmark.circle.fill"
         case .failed: return "xmark.circle.fill"
         }
     }
 
-    /// "40%" for display, nil when progress is unknown.
+    /// "40%" for display, nil when progress is unknown. A timer shows the
+    /// time left instead, like "24:59".
     var percentText: String? {
-        progress.map { "\(Int($0.rounded()))%" }
+        if let remaining = remaining() { return DurationText.clock(remaining) }
+        return progress.map { "\(Int($0.rounded()))%" }
     }
 
-    /// The word shown instead of a percent: running, done or failed.
+    /// The word shown instead of a percent: running, needs you, done or failed.
     var stateWord: String {
         switch state {
         case .running: return "Running"
+        case .waiting: return "Needs you"
         case .succeeded: return "Done"
         case .failed: return "Failed"
         }
+    }
+
+    /// What the banner says under the title when the client gave no subtitle.
+    var statusText: String {
+        switch state {
+        case .running: return isTimer ? "Timer" : "Running for \(DurationText.short(elapsed))"
+        case .waiting: return "Waiting for you"
+        case .succeeded: return "Finished in \(DurationText.short(elapsed))"
+        case .failed: return "Failed after \(DurationText.short(elapsed))"
+        }
+    }
+
+    /// A short hint for the link, shown as a tooltip.
+    var linkHint: String? {
+        guard let url else { return nil }
+        return url.isFileURL ? "Open \(url.lastPathComponent)" : "Open \(url.host ?? url.absoluteString)"
     }
 
     /// Wall clock time from start to end, or to now while running.
@@ -41,17 +61,45 @@ extension Activity {
         (endedAt ?? Date()).timeIntervalSince(startedAt)
     }
 
-    /// What the banner says under the title when the client gave no subtitle.
-    var finishedText: String {
-        state == .failed ? "Failed after \(DurationText.short(elapsed))" : "Finished in \(DurationText.short(elapsed))"
-    }
-
     var stateTint: Color {
         switch state {
         case .running: return NotchTheme.textPrimary
+        case .waiting: return NotchTheme.warning
         case .succeeded: return NotchTheme.success
         case .failed: return NotchTheme.failure
         }
+    }
+}
+
+/// Opens the activity's link through the store, so the click is logged in
+/// the same place every other activity change is.
+@MainActor
+private func openLink(of activity: Activity) {
+    guard activity.url != nil else { return }
+    if let store = ActivityStore.current {
+        store.open(activity)
+    } else if let url = activity.url {
+        NSWorkspace.shared.open(url)
+    }
+}
+
+/// Fades in and out forever, for the "needs you" state. Swift note: a
+/// `ViewModifier` is a reusable bundle of modifiers applied with `.modifier`.
+private struct Pulse: ViewModifier {
+    var active: Bool
+    @StateObject private var dimmed = Local<Bool>(false)
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(active && dimmed.value ? 0.35 : 1)
+            .onAppear { if active { start() } }
+            .onChange(of: active) { _, isActive in
+                if isActive { start() } else { dimmed.value = false }
+            }
+    }
+
+    private func start() {
+        withAnimation(NotchTheme.pulse) { dimmed.value = true }
     }
 }
 
@@ -70,7 +118,11 @@ struct ActivityCompactLeading: View {
         ZStack {
             Circle()
                 .stroke(NotchTheme.fill, lineWidth: thinLine)
-            if let fraction = activity.fraction {
+            if activity.isWaiting {
+                Circle()
+                    .stroke(NotchTheme.warning, lineWidth: thinLine)
+                    .modifier(Pulse(active: true))
+            } else if let fraction = activity.fraction {
                 Circle()
                     .trim(from: 0, to: CGFloat(fraction))
                     .stroke(NotchTheme.accent, style: StrokeStyle(lineWidth: thinLine, lineCap: .round))
@@ -81,7 +133,8 @@ struct ActivityCompactLeading: View {
             }
             Image(systemName: activity.resolvedSymbol)
                 .font(NotchTheme.Font.iconSmall)
-                .foregroundStyle(NotchTheme.textPrimary)
+                .foregroundStyle(activity.isWaiting ? NotchTheme.warning : NotchTheme.textPrimary)
+                .modifier(Pulse(active: activity.isWaiting))
         }
         .frame(width: NotchTheme.Spacing.s6, height: NotchTheme.Spacing.s6)
         .padding(.leading, NotchTheme.Spacing.s3)
@@ -123,13 +176,25 @@ struct ActivityCompactTrailing: View {
                     .lineLimit(1)
                     .truncationMode(.tail)
                 Spacer(minLength: 0)
-                if let percent = activity.percentText {
+                if activity.isWaiting {
+                    Text(activity.stateWord)
+                        .font(NotchTheme.Font.label)
+                        .foregroundStyle(NotchTheme.warning)
+                } else if let percent = activity.percentText {
                     Text(percent)
                         .font(NotchTheme.Font.number)
                         .foregroundStyle(NotchTheme.textSecondary)
                 }
             }
-            NotchProgressBar(fraction: activity.fraction)
+            if activity.isWaiting {
+                Text(activity.subtitle ?? activity.statusText)
+                    .font(NotchTheme.Font.caption)
+                    .foregroundStyle(NotchTheme.textSecondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            } else {
+                NotchProgressBar(fraction: activity.fraction)
+            }
         }
         .padding(.horizontal, NotchTheme.Spacing.s3)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -139,15 +204,17 @@ struct ActivityCompactTrailing: View {
 
 // MARK: - Alert banner
 
-/// Banner below the notch announcing a finished activity.
+/// Banner below the notch announcing a finished activity, or one that needs
+/// the user. Clicking it opens the activity's link when it has one.
 struct ActivityAlertView: View {
     var activity: Activity
 
     var body: some View {
         HStack(spacing: NotchTheme.Spacing.s3) {
-            Image(systemName: activity.state == .failed ? "xmark.circle.fill" : "checkmark.circle.fill")
+            Image(systemName: activity.resolvedSymbol)
                 .font(NotchTheme.Font.iconLarge)
                 .foregroundStyle(activity.stateTint)
+                .modifier(Pulse(active: activity.isWaiting))
 
             VStack(alignment: .leading, spacing: NotchTheme.Spacing.s1) {
                 Text(activity.title)
@@ -155,7 +222,7 @@ struct ActivityAlertView: View {
                     .foregroundStyle(NotchTheme.textPrimary)
                     .lineLimit(1)
                     .truncationMode(.tail)
-                Text(activity.subtitle ?? activity.finishedText)
+                Text(activity.subtitle ?? activity.statusText)
                     .font(NotchTheme.Font.caption)
                     .foregroundStyle(NotchTheme.textSecondary)
                     .lineLimit(1)
@@ -164,13 +231,22 @@ struct ActivityAlertView: View {
 
             Spacer(minLength: NotchTheme.Spacing.s2)
 
-            Text(activity.source)
-                .font(NotchTheme.Font.label)
-                .foregroundStyle(NotchTheme.textTertiary)
-                .lineLimit(1)
-                .truncationMode(.tail)
+            if activity.url != nil {
+                Image(systemName: "arrow.up.right")
+                    .font(NotchTheme.Font.iconSmall)
+                    .foregroundStyle(NotchTheme.textSecondary)
+            } else {
+                Text(activity.source)
+                    .font(NotchTheme.Font.label)
+                    .foregroundStyle(NotchTheme.textTertiary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .onTapGesture { openLink(of: activity) }
+        .help(activity.linkHint ?? "")
         .animation(NotchTheme.spring, value: activity.id)
     }
 }
@@ -244,6 +320,7 @@ private struct ActivityRow: View {
             Image(systemName: activity.resolvedSymbol)
                 .font(NotchTheme.Font.iconSmall)
                 .foregroundStyle(activity.stateTint)
+                .modifier(Pulse(active: activity.isWaiting))
                 .frame(width: NotchTheme.Spacing.s5)
 
             VStack(alignment: .leading, spacing: NotchTheme.Spacing.s1) {
@@ -252,9 +329,9 @@ private struct ActivityRow: View {
                     .foregroundStyle(NotchTheme.textPrimary)
                     .lineLimit(1)
                     .truncationMode(.tail)
-                if activity.isRunning, activity.progress != nil {
+                if activity.state == .running, activity.progress != nil {
                     NotchProgressBar(fraction: activity.fraction)
-                } else if let subtitle = activity.subtitle ?? (activity.isFinished ? activity.finishedText : nil) {
+                } else if let subtitle = activity.subtitle ?? (activity.state == .running ? nil : activity.statusText) {
                     Text(subtitle)
                         .font(NotchTheme.Font.caption)
                         .foregroundStyle(NotchTheme.textSecondary)
@@ -262,17 +339,27 @@ private struct ActivityRow: View {
                         .truncationMode(.tail)
                 }
             }
+            .contentShape(Rectangle())
+            .onTapGesture { openLink(of: activity) }
 
             Spacer(minLength: NotchTheme.Spacing.s2)
 
-            if activity.isRunning, let percent = activity.percentText {
+            if activity.state == .running, let percent = activity.percentText {
                 Text(percent)
                     .font(NotchTheme.Font.number)
                     .foregroundStyle(NotchTheme.textSecondary)
             } else {
                 Text(activity.stateWord)
                     .font(NotchTheme.Font.label)
-                    .foregroundStyle(activity.isRunning ? NotchTheme.textSecondary : activity.stateTint)
+                    .foregroundStyle(activity.state == .running ? NotchTheme.textSecondary : activity.stateTint)
+            }
+
+            if activity.url != nil {
+                Button(action: { openLink(of: activity) }) {
+                    Image(systemName: "arrow.up.right")
+                }
+                .buttonStyle(NotchIconButtonStyle())
+                .help(activity.linkHint ?? "Open")
             }
 
             Button(action: remove) {

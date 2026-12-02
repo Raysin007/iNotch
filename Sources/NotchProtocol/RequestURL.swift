@@ -36,6 +36,10 @@ extension Request {
             case "subtitle": request.subtitle = value
             case "icon": request.icon = value
             case "source": request.source = value
+            case "url": request.url = value
+            case "duration":
+                guard let number = Double(value) else { return nil }
+                request.duration = number
             case "progress":
                 guard let number = Double(value) else { return nil }
                 request.progress = number
@@ -62,9 +66,10 @@ extension Request {
         }
     }
 
-    /// The reverse direction, handy for docs and tests: the URL that would
-    /// produce this request.
-    public var url: URL? {
+    /// The reverse direction, handy for docs and tests: the `notch://` link
+    /// that would produce this request. (`url` itself is the link the
+    /// activity opens when clicked.)
+    public var schemeURL: URL? {
         var components = URLComponents()
         components.scheme = Request.urlScheme
         components.host = command.rawValue
@@ -77,6 +82,8 @@ extension Request {
         if let source { items.append(URLQueryItem(name: "source", value: source)) }
         if let sound { items.append(URLQueryItem(name: "sound", value: sound ? "1" : "0")) }
         if let timeout { items.append(URLQueryItem(name: "timeout", value: Request.number(timeout))) }
+        if let url { items.append(URLQueryItem(name: "url", value: url)) }
+        if let duration { items.append(URLQueryItem(name: "duration", value: Request.number(duration))) }
         components.queryItems = items.isEmpty ? nil : items
         return components.url
     }

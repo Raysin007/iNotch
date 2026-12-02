@@ -154,7 +154,7 @@ struct ActivityStoreTests {
         #expect(model.activities.first { $0.id == "old" }?.state == .failed)
         #expect(model.activities.first { $0.id == "new" }?.state == .running)
         #expect(model.alert?.id == "old")
-        #expect(model.alert?.finishedText.hasPrefix("Failed after") == true)
+        #expect(model.alert?.statusText.hasPrefix("Failed after") == true)
     }
 
     @Test("done with nothing running creates a finished activity")
@@ -197,7 +197,7 @@ struct ActivityStoreTests {
         #expect(model.activities.isEmpty, "the finished activity expires after its timeout")
     }
 
-    @Test("sorting: running by update time, then finished by end time")
+    @Test("sorting: waiting, then running by update time, then finished by end time")
     func sorting() {
         let (store, model, clock) = makeStore()
         store.apply(Request(command: .push, id: "r1", title: "r1"))
@@ -215,6 +215,10 @@ struct ActivityStoreTests {
         store.apply(Request(command: .update, id: "r1", progress: 50))
 
         #expect(model.activities.map(\.id) == ["r1", "r2", "f2", "f1"])
+
+        clock.tick()
+        store.apply(Request(command: .wait, id: "r2"))
+        #expect(model.activities.map(\.id) == ["r2", "r1", "f2", "f1"])
     }
 
     @Test("the list is capped at 20 by dropping the oldest finished")
@@ -294,5 +298,108 @@ struct ActivityStoreTests {
         #expect(Activity(id: "a", title: "t", icon: "not.a.real.symbol.name").resolvedSymbol == "arrow.triangle.2.circlepath")
         #expect(Activity(id: "a", title: "t", state: .succeeded).stateWord == "Done")
         #expect(Activity(id: "a", title: "t", state: .failed).resolvedSymbol == "xmark.circle.fill")
+        let waiting = Activity(id: "a", title: "t", state: .waiting)
+        #expect(waiting.resolvedSymbol == "hand.raised.fill")
+        #expect(waiting.stateWord == "Needs you")
+        #expect(waiting.statusText == "Waiting for you")
+        let timer = Activity(id: "a", title: "t", endsAt: Date().addingTimeInterval(1500))
+        #expect(timer.resolvedSymbol == "timer")
+        #expect(timer.percentText == "25:00")
+        let linked = Activity(id: "a", title: "t", url: URL(string: "https://github.com/x/y/runs/1"))
+        #expect(linked.linkHint == "Open github.com")
+        #expect(Activity(id: "a", title: "t", url: URL(fileURLWithPath: "/tmp/build.log")).linkHint == "Open build.log")
+    }
+
+    @Test("push, update, done and fail carry a link; bad links are refused")
+    func links() {
+        let (store, model, _) = makeStore()
+        store.apply(Request(command: .push, id: "ci", title: "Tests", url: "https://ci.example.com/run/7"))
+        #expect(model.activities[0].url?.absoluteString == "https://ci.example.com/run/7")
+        // A push without a link keeps the one it had, like the source.
+        store.apply(Request(command: .push, id: "ci", title: "Tests again"))
+        #expect(model.activities[0].url?.host == "ci.example.com")
+        store.apply(Request(command: .update, id: "ci", url: "/tmp/build.log"))
+        #expect(model.activities[0].url?.isFileURL == true)
+        store.apply(Request(command: .done, id: "ci", url: "vscode://file/tmp/build.log"))
+        #expect(model.activities[0].url?.scheme == "vscode")
+
+        let bad = store.apply(Request(command: .push, id: "x", title: "x", url: "not a link"))
+        #expect(!bad.ok)
+        #expect(bad.error?.contains("url") == true)
+        #expect(!store.apply(Request(command: .done, title: "x", url: "example.com")).ok)
+    }
+
+    @Test("wait marks an activity as needing the user, announces it, and update resumes it")
+    func waiting() {
+        let (store, model, clock) = makeStore()
+        store.apply(Request(command: .push, id: "agent", title: "Claude is working", source: "agent"))
+        clock.tick()
+        store.apply(Request(command: .push, id: "build", title: "Building"))
+        clock.tick()
+
+        let response = store.apply(Request(command: .wait, id: "agent", title: "Claude needs you", subtitle: "Allow Bash?"))
+        #expect(response.ok)
+        let agent = model.activities.first { $0.id == "agent" }
+        #expect(agent?.state == .waiting)
+        #expect(agent?.isRunning == true)
+        #expect(agent?.isFinished == false)
+        #expect(agent?.title == "Claude needs you")
+        #expect(agent?.subtitle == "Allow Bash?")
+        #expect(model.alert?.id == "agent", "waiting is announced like a finished activity")
+        #expect(model.activities.map(\.id) == ["agent", "build"], "waiting sorts above running")
+        #expect(model.activeActivity?.id == "agent", "the compact pill follows the waiting one")
+
+        clock.tick()
+        store.apply(Request(command: .update, id: "agent", subtitle: "Running tests"))
+        #expect(model.activities.first { $0.id == "agent" }?.state == .running)
+
+        // Without an id, wait picks the most recent running activity.
+        clock.tick()
+        store.apply(Request(command: .wait))
+        #expect(model.activities[0].id == "agent")
+        #expect(model.activities[0].state == .waiting)
+
+        // A wait with nothing running and no title is an error; with a title it creates one.
+        store.apply(Request(command: .clear))
+        #expect(!store.apply(Request(command: .wait)).ok)
+        #expect(store.apply(Request(command: .wait, title: "Password please")).ok)
+        #expect(model.activities[0].state == .waiting)
+    }
+
+    @Test("a push with a duration is a timer that ticks to done on its own")
+    func timer() {
+        let (store, model, clock) = makeStore()
+        let response = store.apply(Request(command: .push, id: "focus", title: "Focus", sound: true, duration: 100))
+        #expect(response.ok)
+        let timer = model.activities[0]
+        #expect(timer.isTimer)
+        #expect(timer.progress == 0)
+        #expect(timer.icon == "timer")
+        #expect(timer.remaining(at: clock.now) == 100)
+
+        clock.tick(25)
+        store.tickTimers()
+        #expect(model.activities[0].progress == 25)
+        #expect(model.activities[0].state == .running)
+        #expect(model.activities[0].remaining(at: clock.now) == 75)
+        #expect(DurationText.clock(75) == "1:15")
+
+        clock.tick(80)
+        store.tickTimers()
+        let done = model.activities[0]
+        #expect(done.state == .succeeded)
+        #expect(done.progress == 100)
+        #expect(done.subtitle == "Time is up")
+        #expect(done.endsAt == nil)
+        #expect(model.alert?.id == "focus")
+
+        // Pushing a timer again restarts it from now.
+        clock.tick(10)
+        store.apply(Request(command: .push, id: "focus", title: "Focus", duration: 60))
+        #expect(model.activities[0].startedAt == clock.now)
+        #expect(model.activities[0].remaining(at: clock.now) == 60)
+
+        #expect(!store.apply(Request(command: .push, id: "t", title: "t", duration: 0)).ok)
+        #expect(!store.apply(Request(command: .push, id: "t", title: "t", duration: 30 * 3600)).ok)
     }
 }

@@ -202,6 +202,7 @@ enum Table {
     static func stateWord(_ state: ActivityState) -> String {
         switch state {
         case .running: return "running"
+        case .waiting: return "waiting"
         case .succeeded: return "done"
         case .failed: return "failed"
         }

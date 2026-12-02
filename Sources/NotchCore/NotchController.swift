@@ -79,7 +79,9 @@ final class NotchController {
 
     private func syncPanelInteractivity() {
         guard let panel else { return }
-        let interactive = model.isOpen
+        // Open content takes clicks, and so does the alert banner, so a
+        // finished activity can be clicked to open its link.
+        let interactive = model.isOpen || model.presentation == .alert
         if panel.ignoresMouseEvents == interactive {
             panel.ignoresMouseEvents = !interactive
         }

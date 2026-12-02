@@ -22,6 +22,31 @@ struct MessagesTests {
         #expect(decoded.progress == nil)
     }
 
+    @Test("url, duration and wait travel over the wire and the URL scheme")
+    func newFields() throws {
+        let request = Request(command: .push, id: "focus", title: "Focus", url: "https://example.com/run/1", duration: 1500)
+        let line = try WireCoding.encodeLine(request)
+        #expect(try WireCoding.decode(Request.self, from: line.dropLast()) == request)
+        let link = try #require(request.schemeURL)
+        #expect(link.absoluteString == "notch://push?id=focus&title=Focus&url=https://example.com/run/1&duration=1500")
+        #expect(Request(url: link) == request)
+        #expect(Request(url: URL(string: "notch://wait?id=agent&title=Needs%20you")!)?.command == .wait)
+        #expect(Request(url: URL(string: "notch://push?title=x&duration=soon")!) == nil)
+    }
+
+    @Test("activity states: waiting is live, timers know their time left")
+    func states() {
+        let waiting = Activity(id: "a", title: "t", state: .waiting)
+        #expect(waiting.isRunning && waiting.isWaiting && !waiting.isFinished)
+        #expect(Activity(id: "a", title: "t", state: .failed).isFinished)
+        let now = Date()
+        let timer = Activity(id: "t", title: "Focus", endsAt: now.addingTimeInterval(90))
+        #expect(timer.isTimer)
+        #expect(timer.remaining(at: now) == 90)
+        #expect(timer.remaining(at: now.addingTimeInterval(200)) == 0)
+        #expect(Activity(id: "a", title: "t").remaining() == nil)
+    }
+
     @Test("activity clamps progress into 0...100")
     func progressClamp() {
         #expect(Activity(id: "a", title: "t", progress: 140).progress == 100)
