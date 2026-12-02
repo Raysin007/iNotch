@@ -40,35 +40,49 @@ struct BrightnessChangeFilterTests {
     func baseline() {
         var filter = BrightnessChangeFilter()
         #expect(filter.register(0.5) == false)
-        #expect(filter.lastReported == 0.5)
+        #expect(filter.lastReading == 0.5)
     }
 
-    @Test("changes of half a percent or less are ignored")
+    @Test("changes below the step threshold are ignored")
     func smallChanges() {
         var filter = BrightnessChangeFilter()
         _ = filter.register(0.5)
         #expect(filter.register(0.503) == false)
         #expect(filter.register(0.497) == false)
-        #expect(filter.register(0.504) == false)
-        #expect(filter.lastReported == 0.5)
+        #expect(filter.register(0.508) == false)
     }
 
-    @Test("a change above the threshold is reported and becomes the new baseline")
-    func largeChange() {
+    @Test("a key sized step is reported, coarse and fine")
+    func keySteps() {
         var filter = BrightnessChangeFilter()
         _ = filter.register(0.5)
         #expect(filter.register(0.5625) == true)
-        #expect(filter.lastReported == 0.5625)
-        #expect(filter.register(0.56) == false)
-        #expect(filter.register(0.4) == true)
+        #expect(filter.register(0.5625 + 0.015625) == true)
+        #expect(filter.register(0.5) == true)
     }
 
-    @Test("slow drift adds up and is reported once it crosses the threshold")
+    @Test("every reading becomes the baseline, so slow drift never adds up")
     func drift() {
         var filter = BrightnessChangeFilter()
         _ = filter.register(0.5)
-        #expect(filter.register(0.503) == false)
-        #expect(filter.register(0.506) == true)
+        // Auto-brightness: forty tiny steps add up to twelve percent in all.
+        var level = 0.5
+        for _ in 0..<40 {
+            level += 0.003
+            #expect(filter.register(level) == false)
+        }
+        #expect(filter.lastReading == level)
+        // A key press from the drifted level still shows.
+        #expect(filter.register(level + 0.0625) == true)
+    }
+
+    @Test("a steady reading after a step is not reported again")
+    func steady() {
+        var filter = BrightnessChangeFilter()
+        _ = filter.register(0.5)
+        #expect(filter.register(0.5625) == true)
+        #expect(filter.register(0.5625) == false)
+        #expect(filter.register(0.5625) == false)
     }
 }
 

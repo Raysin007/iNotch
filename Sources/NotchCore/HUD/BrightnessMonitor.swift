@@ -11,7 +11,8 @@ import Foundation
 // `defaults write com.notchapp brightnessHUD -bool false` (the key is read
 // from the standard user defaults, so the domain is the running app's).
 
-/// Polls the main display's brightness and reports changes above a threshold.
+/// Polls the main display's brightness and reports changes that look like a
+/// key press, not like the system adjusting the level on its own.
 @MainActor
 final class BrightnessMonitor {
     /// Called with the new level 0...1.
@@ -87,22 +88,28 @@ final class BrightnessMonitor {
     }
 }
 
-/// Decides which brightness readings are worth showing. The first reading only
-/// sets the baseline; later ones count when they moved more than half a percent
-/// from the last reported value. Pure, so it is easy to test.
+/// Decides which brightness readings are worth showing.
+///
+/// The first reading only sets the baseline. After that a reading counts when
+/// it moved at least `stepThreshold` from the reading just before it. Every
+/// reading becomes the new baseline, reported or not, so a slow drift never
+/// adds up to a change: macOS auto-brightness moves the level in many tiny
+/// steps as the room light changes, and those must not show the HUD. A key
+/// press moves the level by 1/16 (or 1/64 with Option and Shift held), which
+/// is well above the threshold, so it still shows at once. Pure, so it is easy
+/// to test.
 struct BrightnessChangeFilter: Equatable {
-    var threshold: Double = 0.005
-    private(set) var lastReported: Double?
+    /// 1.2 percent. The fine key step is about 1.56 percent, so it still passes.
+    var stepThreshold: Double = 0.012
+    private(set) var lastReading: Double?
 
     /// Swift note: `mutating` marks a method that changes the struct's own
     /// fields. Structs are value types, so Swift makes that explicit.
     mutating func register(_ value: Double) -> Bool {
-        guard let last = lastReported else {
-            lastReported = value
-            return false
-        }
-        guard abs(value - last) > threshold else { return false }
-        lastReported = value
-        return true
+        // Swift note: `defer` runs its block when the function returns, after
+        // the return value is computed, so `last` below still sees the old value.
+        defer { lastReading = value }
+        guard let last = lastReading else { return false }
+        return abs(value - last) >= stepThreshold
     }
 }
