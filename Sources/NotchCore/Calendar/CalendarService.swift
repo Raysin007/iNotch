@@ -28,8 +28,8 @@ final class CalendarService {
     private let lookAheadSeconds: TimeInterval = 24 * 60 * 60
 
     private static let usageDescriptionKey = "NSCalendarsFullAccessUsageDescription"
-    private static let bundleHint = "Calendar needs the app bundle. Run Scripts/bundle.sh and open dist/Notch.app"
-    private static let deniedHint = "Allow Notch to read your calendar in System Settings > Privacy & Security > Calendars"
+    private static let bundleHint = "Calendar needs the app bundle. Run Scripts/bundle.sh and open dist/iNotch.app"
+    private static let deniedHint = "Allow iNotch to read your calendar in System Settings > Privacy & Security > Calendars"
 
     init(model: NotchViewModel) {
         self.model = model
@@ -38,7 +38,7 @@ final class CalendarService {
     func start() {
         guard Bundle.main.object(forInfoDictionaryKey: Self.usageDescriptionKey) != nil else {
             model.calendarStatus = .unavailable(Self.bundleHint)
-            NotchLog.debug("calendar", "status: unavailable, no \(Self.usageDescriptionKey) in the bundle (running outside dist/Notch.app)")
+            NotchLog.debug("calendar", "status: unavailable, no \(Self.usageDescriptionKey) in the bundle (running outside dist/iNotch.app)")
             return
         }
 

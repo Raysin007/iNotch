@@ -53,7 +53,7 @@ enum NowPlayingError: Error, Equatable {
 
     /// The one line hint shown in the card when permission is missing.
     static let permissionHint =
-        "Allow Notch to control Music and Spotify in System Settings > Privacy & Security > Automation"
+        "Allow iNotch to control Music and Spotify in System Settings > Privacy & Security > Automation"
 }
 
 /// One item of an AppleScript result, reduced to the three shapes we care about

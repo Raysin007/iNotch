@@ -139,7 +139,7 @@ notch://done?id=deploy&sound=1
 Booleans take `1` or `true`. There is no reply on this path. URL schemes need
 an app bundle whose Info.plist declares `CFBundleURLTypes`
 ([Apple docs](https://developer.apple.com/documentation/xcode/defining-a-custom-url-scheme-for-your-app)),
-so links only work with `dist/Notch.app` from `Scripts/bundle.sh`, not with
+so links only work with `dist/iNotch.app` from `Scripts/bundle.sh`, not with
 `swift run`.
 
 ## Writing a client

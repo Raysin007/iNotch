@@ -1,6 +1,6 @@
 # Architecture
 
-A short tour of how Notch is put together, for people who want to read or
+A short tour of how iNotch is put together, for people who want to read or
 change the code. File names refer to `Sources/`.
 
 ## Targets

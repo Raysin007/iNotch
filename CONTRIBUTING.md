@@ -1,6 +1,6 @@
-# Contributing to Notch
+# Contributing to iNotch
 
-Thanks for looking. Notch is a small project built part time. Issues, bug
+Thanks for looking. iNotch is a small project built part time. Issues, bug
 reports and ideas are welcome now. Pull requests from outside the project are
 not accepted yet, see [Licence and CLA](#licence-and-cla) at the end.
 
@@ -27,7 +27,7 @@ NOTCH_DEBUG=1 .build/debug/NotchApp &
 ```
 
 For the bundled app (needed for `notch://` links and the calendar feature) run
-`Scripts/bundle.sh` and open `dist/Notch.app`.
+`Scripts/bundle.sh` and open `dist/iNotch.app`.
 
 ## The no Xcode caveat
 

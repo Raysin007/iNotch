@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Notch are listed here. The format follows
+All notable changes to iNotch are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
@@ -10,7 +10,7 @@ First public version. Nothing has shipped before this.
 
 ### Added
 
-- Notch shell: a shape that sits over the physical notch, opens on hover,
+- iNotch shell: a shape that sits over the physical notch, opens on hover,
   closes on leave, with a spring animation. Fallback pill on screens without a
   notch. Repositions when displays change. Status bar item with Quit.
 - The `notch` command: `push`, `update`, `done`, `fail`, `remove`, `clear`,
@@ -26,7 +26,7 @@ First public version. Nothing has shipped before this.
 - Volume and brightness HUD.
 - File shelf: drop files on the notch, drag them back out.
 - Next calendar event with a Join button for video calls (bundled app only).
-- `Scripts/bundle.sh` to build `dist/Notch.app` with the CLI inside, and
+- `Scripts/bundle.sh` to build `dist/iNotch.app` with the CLI inside, and
   `Scripts/release.sh` to zip it and print the release steps.
 - Homebrew cask template under `packaging/homebrew`.
 - Documentation: CLI reference, protocol, plugin guide, install guide,

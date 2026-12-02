@@ -172,7 +172,7 @@ exit code.
 ## URL scheme
 
 The bundled app also accepts `notch://` links with the same field names as the
-JSON protocol. This only works from `dist/Notch.app` (built by
+JSON protocol. This only works from `dist/iNotch.app` (built by
 `Scripts/bundle.sh`), because macOS reads URL schemes from an app bundle's
 Info.plist ([Apple docs](https://developer.apple.com/documentation/xcode/defining-a-custom-url-scheme-for-your-app)).
 

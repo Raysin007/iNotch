@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Template for dist/Notch.app/Contents/Info.plist. Scripts/bundle.sh copies it
+  Template for dist/iNotch.app/Contents/Info.plist. Scripts/bundle.sh copies it
   and replaces __VERSION__ with the release number. Everything else is fixed.
 
   com.notchapp.Notch is a placeholder bundle id. Change it before shipping
@@ -12,9 +12,9 @@
 	<key>CFBundleIdentifier</key>
 	<string>com.notchapp.Notch</string>
 	<key>CFBundleName</key>
-	<string>Notch</string>
+	<string>iNotch</string>
 	<key>CFBundleDisplayName</key>
-	<string>Notch</string>
+	<string>iNotch</string>
 	<key>CFBundleExecutable</key>
 	<string>NotchApp</string>
 	<key>CFBundlePackageType</key>
@@ -34,9 +34,9 @@
 	<true/>
 	<!-- Shown in the system permission prompts. EventKit refuses to ask without the first one. -->
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Notch shows your next meeting and its join link.</string>
+	<string>iNotch shows your month calendar and highlights your next event.</string>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Notch shows what is playing in Music and Spotify and controls playback.</string>
+	<string>iNotch shows what is playing in Music and Spotify and controls playback.</string>
 	<!-- notch://push?title=... links open the app and post an activity. -->
 	<key>CFBundleURLTypes</key>
 	<array>

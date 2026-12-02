@@ -136,6 +136,40 @@ struct CalendarSelectionTests {
     }
 }
 
+@Suite("Calendar month layout")
+struct CalendarMonthLayoutTests {
+    @Test("aligns a month to a Monday-first week and pads a six-week month")
+    func mondayFirstSixWeekMonth() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        calendar.firstWeekday = 2
+        let month = calendar.date(from: DateComponents(year: 2020, month: 8, day: 1))!
+
+        let dates = CalendarMonthLayout.dates(in: month, calendar: calendar)
+
+        #expect(dates.count == 42)
+        #expect(dates.prefix(5).allSatisfy { $0 == nil })
+        #expect(dates[5].map { calendar.component(.day, from: $0) } == 1)
+        #expect(dates[35].map { calendar.component(.day, from: $0) } == 31)
+        #expect(dates.suffix(6).allSatisfy { $0 == nil })
+    }
+
+    @Test("does not add blank cells when the month exactly fills whole weeks")
+    func exactWeeks() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        calendar.firstWeekday = 2
+        let month = calendar.date(from: DateComponents(year: 2021, month: 2, day: 1))!
+
+        let dates = CalendarMonthLayout.dates(in: month, calendar: calendar)
+
+        #expect(dates.count == 28)
+        #expect(dates.compactMap { $0 }.count == 28)
+        #expect(dates[0].map { calendar.component(.day, from: $0) } == 1)
+        #expect(dates[27].map { calendar.component(.day, from: $0) } == 28)
+    }
+}
+
 @Suite("Calendar time text")
 struct CalendarTimeTextTests {
     let now = Date(timeIntervalSince1970: 1_800_000_000)

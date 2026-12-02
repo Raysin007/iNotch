@@ -46,7 +46,7 @@ final class ActivityServer {
 
         if FileManager.default.fileExists(atPath: path) {
             if ActivityServer.canConnect(to: path) {
-                NotchLog.error(log, "another Notch is already listening at \(path), activities are off in this copy")
+                NotchLog.error(log, "another iNotch instance is already listening at \(path), activities are off in this copy")
                 return
             }
             // A socket file left behind by a crash. Nobody answers, so remove it.

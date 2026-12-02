@@ -1,6 +1,6 @@
 # Launch checklist
 
-Everything needed to take Notch from this repository to a public GitHub
+Everything needed to take iNotch from this repository to a public GitHub
 release with a Homebrew tap. Items marked **you** need a decision or an account
 that only the maintainer has. Everything else is prepared in the tree.
 
@@ -53,8 +53,8 @@ options.
 
 ## 3. Create the GitHub repository (**you**)
 
-- Name suggestion: `notch`. The working name is a placeholder; if you rename
-  the app, search the tree for `Notch.app`, `notch.rb` and `homebrew-notch`.
+- The repository and app bundle use `iNotch`; the CLI and Homebrew cask token
+  remain `notch`.
 - Push the `main` branch.
 - Replace `GITHUB_USER` with your GitHub user name in: `README.md`,
   `docs/INSTALL.md`, `packaging/homebrew/Casks/notch.rb`.
@@ -75,14 +75,14 @@ Users will then run `brew tap GITHUB_USER/notch && brew install --cask notch`.
 
 ## 5. First release
 
-Prepared: `Scripts/bundle.sh` builds `dist/Notch.app`; `Scripts/release.sh`
+Prepared: `Scripts/bundle.sh` builds `dist/iNotch.app`; `Scripts/release.sh`
 zips it and prints the sha256 and the next steps.
 
 1. Make sure `swift build` and `swift test` pass and the smoke run works.
 2. Set the version in `CHANGELOG.md`: change `[0.1.0] - Unreleased` to
    `[0.1.0] - YYYY-MM-DD`.
 3. Run `Scripts/release.sh 0.1.0`. It builds the bundle, writes
-   `dist/Notch-0.1.0.zip` and prints its sha256. It does not tag or push.
+   `dist/iNotch-0.1.0.zip` and prints its sha256. It does not tag or push.
 4. Test the zip on a clean user account or another Mac if you can: unzip, go
    through Open Anyway, run `notch ping`.
 5. Tag and publish (**you**, needs `gh` logged in):
@@ -90,8 +90,8 @@ zips it and prints the sha256 and the next steps.
    ```bash
    git tag v0.1.0
    git push origin main --tags
-   gh release create v0.1.0 dist/Notch-0.1.0.zip \
-     --title "Notch 0.1.0" --notes-file <(sed -n '/## \[0.1.0\]/,/## \[/p' CHANGELOG.md)
+   gh release create v0.1.0 dist/iNotch-0.1.0.zip \
+     --title "iNotch 0.1.0" --notes-file <(sed -n '/## \[0.1.0\]/,/## \[/p' CHANGELOG.md)
    ```
 
 6. Update the cask in `homebrew-notch`: set `version "0.1.0"` and paste the

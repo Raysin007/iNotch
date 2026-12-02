@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Builds dist/Notch.app from the SwiftPM products.
+# Builds dist/iNotch.app from the SwiftPM products.
 #
 # Usage: Scripts/bundle.sh [version]
 #        VERSION=0.2.0 Scripts/bundle.sh
@@ -25,7 +25,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$ROOT"
 
-APP="$ROOT/dist/Notch.app"
+APP="$ROOT/dist/iNotch.app"
+LEGACY_APP="$ROOT/dist/Notch.app"
 CONTENTS="$APP/Contents"
 TEMPLATE="$ROOT/Resources/Info.plist"
 
@@ -45,7 +46,7 @@ if [[ ! -x "$BIN_DIR/NotchApp" || ! -x "$BIN_DIR/notch" ]]; then
 fi
 
 echo "==> Assembling $APP"
-rm -rf "$APP"
+rm -rf "$APP" "$LEGACY_APP"
 mkdir -p "$CONTENTS/MacOS" "$CONTENTS/Helpers" "$CONTENTS/Resources"
 
 cp "$BIN_DIR/NotchApp" "$CONTENTS/MacOS/NotchApp"

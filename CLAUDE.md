@@ -133,13 +133,13 @@ How it works:
 - `swift build`, then `.build/debug/NotchApp` (add `NOTCH_DEBUG=1` to see logs on stderr)
 - `Scripts/test.sh` runs both test suites (plain `swift test` is flaky here, see below)
 - `.build/debug/notch ping` talks to the running app over the socket
-- `Scripts/bundle.sh [version]` builds dist/Notch.app (needed for the URL scheme,
+- `Scripts/bundle.sh [version]` builds dist/iNotch.app (needed for the URL scheme,
   calendar access and a proper Automation prompt); `Scripts/release.sh <version>` zips it
 - Only one app instance can own the socket; set `NOTCH_SOCKET` to run a second copy
 - If `open "notch://..."` starts a second copy of the app instead of reaching the
-  running one, Launch Services knows another Notch.app with the same bundle id
+  running one, Launch Services knows another iNotch.app with the same bundle id
   (an old build somewhere). Delete the old copy and re-register the right one:
-  `/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f dist/Notch.app`
+  `/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f dist/iNotch.app`
 
 ## Immediate task
 Hands-on checks the user must do at the Mac (nothing here can be seen from a shell):
@@ -149,7 +149,7 @@ Hands-on checks the user must do at the Mac (nothing here can be seen from a she
 3. Play something in Music, check the compact equalizer and the card controls
    (an Automation prompt appears the first time).
 4. Drag a file from Finder onto the notch, then drag it back out to the Desktop.
-5. Open dist/Notch.app, grant Calendars, check the next event row and Join.
+5. Open dist/iNotch.app, grant Calendars, and check the month grid.
 6. Decide the licence, then follow docs/LAUNCH_CHECKLIST.md.
 
 ## Working preferences

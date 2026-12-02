@@ -36,16 +36,16 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     /// A status bar item so there is always a way to quit the app.
     private func installStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        if let image = NSImage(systemSymbolName: "capsule.fill", accessibilityDescription: "Notch") {
+        if let image = NSImage(systemSymbolName: "capsule.fill", accessibilityDescription: "iNotch") {
             item.button?.image = image
         } else {
-            item.button?.title = "Notch"
+            item.button?.title = "iNotch"
         }
 
         let menu = NSMenu()
         menu.addItem(
             NSMenuItem(
-                title: "Quit Notch",
+                title: "Quit iNotch",
                 action: #selector(NSApplication.terminate(_:)),
                 keyEquivalent: "q"
             )

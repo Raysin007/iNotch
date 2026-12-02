@@ -74,7 +74,9 @@ enum NotchTheme {
 
     enum Size {
         /// The expanded notch when the pointer hovers it.
-        static let open = CGSize(width: 600, height: 260)
+        static let open = CGSize(width: 600, height: 384)
+        /// Compact height for the activity list above the month calendar.
+        static let activityPanelHeight: CGFloat = 60
         /// Width added on each side of the notch in the compact (pill) state.
         static let wing: CGFloat = 104
         /// Extra height below the notch for a finished-activity announcement.

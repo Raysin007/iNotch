@@ -77,7 +77,7 @@ running, your job should still finish.
 ### 3. The URL scheme
 
 For tools that can open a URL but not run a command, for example a Shortcuts
-action or a browser bookmark. Needs the bundled app (`dist/Notch.app`).
+action or a browser bookmark. Needs the bundled app (`dist/iNotch.app`).
 
 ```bash
 open "notch://push?id=deploy&title=Deploying%20site&progress=40"

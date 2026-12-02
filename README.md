@@ -1,6 +1,6 @@
-# Notch
+# iNotch
 
-Notch turns the MacBook notch into a live status surface, the way the iPhone
+iNotch turns the MacBook notch into a live status surface, the way the iPhone
 Dynamic Island shows what is going on right now. The part that makes it
 different: anything on your Mac can post to it. A deploy script, a long build,
 a git push, an AI coding agent. Two commands are enough:
@@ -15,7 +15,7 @@ and progress. When it finishes or fails, a banner drops down under the notch for
 a few seconds, plays a sound if you asked for one, and the activity stays in the
 list for a minute. Hover the notch to open it.
 
-Notch is a native app: SwiftUI for the content, AppKit for the window. No
+iNotch is a native app: SwiftUI for the content, AppKit for the window. No
 Electron. macOS 14 or later.
 
 ## Status
@@ -28,14 +28,14 @@ but the project has not had its first public release. See
 
 | Feature | What it does | Status |
 | --- | --- | --- |
-| Notch shell | A black shape exactly over the notch. Opens on hover, closes when you leave. Spring animation. Screens without a notch get a pill at the top. | Working |
+| iNotch shell | A black shape exactly over the notch. Opens on hover, closes when you leave. Spring animation. Screens without a notch get a pill at the top. | Working |
 | `notch` command | Post, update and finish activities from any shell. Prints ids so scripts can track them. `notch run` wraps a command and reports its exit status. | In 0.1.0 |
 | Live activity pill | A running activity shows a compact pill either side of the notch. Finished ones show a banner under it. | In 0.1.0 |
 | Local socket and URL scheme | Any language can talk to the app over a Unix socket with one JSON line per request. `notch://` links work from the bundled app. | In 0.1.0 |
 | Now playing | Music and Spotify, read through Apple events. Title, artist, artwork and play controls in the open notch. | In 0.1.0, deliberately small |
 | Volume and brightness HUD | A small indicator in the notch when volume or brightness changes. | In 0.1.0 |
 | File shelf | Drop files on the notch, drag them out again later. | In 0.1.0 |
-| Next calendar event | The next event with a Join button for video calls. Needs the bundled app and calendar permission. | In 0.1.0 |
+| Month calendar | Current month with navigation controls, today highlight, and a marker for the next event. Event data needs the bundled app and calendar permission. | In 0.1.0 |
 
 What is not here: see [Out of scope for v1](#out-of-scope-for-v1).
 
@@ -43,7 +43,7 @@ A note on media. Apple's private MediaRemote framework, which most notch apps
 used for now playing, has been blocked for third party apps since macOS 15.4
 ([ungive/mediaremote-adapter](https://github.com/ungive/mediaremote-adapter),
 [nowplaying-cli issue 28](https://github.com/kirtan-shah/nowplaying-cli/issues/28)).
-Notch reads Music and Spotify through their scripting interfaces instead, so
+iNotch reads Music and Spotify through their scripting interfaces instead, so
 media support is small on purpose and will stay a side feature.
 
 ## Install
@@ -73,13 +73,13 @@ Info.plist. The bundled app fixes both.
 
 ```bash
 Scripts/bundle.sh
-open dist/Notch.app
+open dist/iNotch.app
 ```
 
 Put the command on your PATH with a symlink:
 
 ```bash
-ln -s "$PWD/dist/Notch.app/Contents/Helpers/notch" /usr/local/bin/notch
+ln -s "$PWD/dist/iNotch.app/Contents/Helpers/notch" /usr/local/bin/notch
 ```
 
 The app is not signed with an Apple Developer certificate, only ad hoc signed.
@@ -97,7 +97,7 @@ brew tap GITHUB_USER/notch
 brew install --cask notch
 ```
 
-This installs Notch.app and puts `notch` on your PATH. The Gatekeeper step above
+This installs iNotch.app and puts `notch` on your PATH. The Gatekeeper step above
 still applies.
 
 ## The CLI in 60 seconds
@@ -138,13 +138,13 @@ for the wire format. Ready to copy examples live in [examples/](examples/).
 
 ## Permissions
 
-Notch asks for permission only when a feature needs it.
+iNotch asks for permission only when a feature needs it.
 
 - Automation (control Music and Spotify). Asked the first time now playing
-  reads a player. Notch sends Apple events to the music app, which macOS gates
+  reads a player. iNotch sends Apple events to the music app, which macOS gates
   behind this prompt
   ([NSAppleEventsUsageDescription](https://developer.apple.com/documentation/bundleresources/information-property-list/nsappleeventsusagedescription)).
-  When you run from source the prompt names your terminal instead of Notch,
+  When you run from source the prompt names your terminal instead of iNotch,
   because macOS attributes the request to the responsible app
   ([Apple forums](https://developer.apple.com/forums/thread/697278)).
 - Calendars (full access). Asked when the bundled app starts the calendar
@@ -195,7 +195,7 @@ Sources/NotchCore/             the app as a library so tests can import it
 Sources/NotchCLI/              the notch command
 Tests/NotchAppTests/           swift-testing tests for NotchCore
 Tests/NotchProtocolTests/      swift-testing tests for the protocol
-Scripts/bundle.sh              builds dist/Notch.app with the CLI inside
+Scripts/bundle.sh              builds dist/iNotch.app with the CLI inside
 Scripts/release.sh             zips the bundle and prints release steps
 packaging/homebrew/            Homebrew cask template
 docs/                          CLI, protocol, plugins, install, architecture

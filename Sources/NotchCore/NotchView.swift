@@ -107,8 +107,8 @@ struct CompactWingsView: View {
     }
 }
 
-/// The expanded notch. Left: now playing. Right: activities and the next
-/// calendar event. Bottom: the file shelf.
+/// The expanded notch. Left: now playing. Right: activities and the month
+/// calendar. Bottom: the file shelf.
 struct OpenContentView: View {
     @ObservedObject var model: NotchViewModel
 
@@ -120,7 +120,8 @@ struct OpenContentView: View {
 
                 VStack(spacing: NotchTheme.Spacing.s2) {
                     ActivitiesPanel(model: model)
-                    CalendarRow(model: model)
+                    CalendarMonthView(model: model)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
             .frame(maxHeight: .infinity)

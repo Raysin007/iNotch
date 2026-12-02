@@ -4,7 +4,7 @@ about: An idea for Notch
 labels: enhancement
 ---
 
-**What would you like Notch to do**
+**What would you like iNotch to do**
 
 **Why**
 

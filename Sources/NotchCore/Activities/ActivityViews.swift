@@ -186,27 +186,29 @@ struct ActivitiesPanel: View {
     private static let visibleRows = 3
 
     var body: some View {
-        NotchCard {
+        NotchCard(padding: NotchTheme.Spacing.s2) {
             if model.activities.isEmpty {
-                NotchHint(text: "notch push \"Deploying\" --progress 40", symbol: "terminal")
+                NotchHint(text: "No active activities", symbol: "checkmark.circle")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                VStack(alignment: .leading, spacing: NotchTheme.Spacing.s2) {
-                    ForEach(Array(model.activities.prefix(ActivitiesPanel.visibleRows))) { activity in
-                        ActivityRow(activity: activity, remove: { remove(activity) })
-                            .transition(.opacity.combined(with: .move(edge: .top)))
-                    }
-                    if model.activities.contains(where: \.isFinished) {
-                        HStack {
-                            Spacer(minLength: 0)
-                            Button("Clear", action: clearFinished)
-                                .buttonStyle(NotchButtonStyle())
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: NotchTheme.Spacing.s1) {
+                        ForEach(Array(model.activities.prefix(ActivitiesPanel.visibleRows))) { activity in
+                            ActivityRow(activity: activity, remove: { remove(activity) })
+                                .transition(.opacity.combined(with: .move(edge: .top)))
+                        }
+                        if model.activities.contains(where: \.isFinished) {
+                            HStack {
+                                Spacer(minLength: 0)
+                                Button("Clear", action: clearFinished)
+                                    .buttonStyle(NotchButtonStyle())
+                            }
                         }
                     }
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
         }
+        .frame(height: NotchTheme.Size.activityPanelHeight)
         .animation(NotchTheme.spring, value: model.activities)
     }
 
