@@ -1,6 +1,8 @@
 import Foundation
-import NotchProtocol
 
-// STUB: step 2 replaces this file with the real `notch` command.
-FileHandle.standardError.write("notch: not implemented yet\n".data(using: .utf8)!)
-exit(2)
+// The `notch` command. Everything happens in NotchCLI.run so this file stays
+// a single line of top level code.
+//
+// Swift note: a file named main.swift may hold statements at the top level;
+// they run in order when the program starts, like a script.
+exit(NotchCLI.run(arguments: Array(CommandLine.arguments.dropFirst())))
