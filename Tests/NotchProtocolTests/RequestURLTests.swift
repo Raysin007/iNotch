@@ -1,0 +1,126 @@
+import Foundation
+import Testing
+@testable import NotchProtocol
+
+@Suite("Request from URL")
+struct RequestURLTests {
+    @Test("a full push URL fills every field")
+    func fullPush() throws {
+        let url = URL(string: "notch://push?id=deploy&title=Deploying%20site&subtitle=staging&progress=40&icon=hammer&source=ci")!
+        let request = try #require(Request(url: url))
+        #expect(request.command == .push)
+        #expect(request.id == "deploy")
+        #expect(request.title == "Deploying site")
+        #expect(request.subtitle == "staging")
+        #expect(request.progress == 40)
+        #expect(request.icon == "hammer")
+        #expect(request.source == "ci")
+        #expect(request.sound == nil)
+        #expect(request.timeout == nil)
+    }
+
+    @Test("done with sound and timeout")
+    func doneWithFlags() throws {
+        let request = try #require(Request(url: URL(string: "notch://done?id=deploy&sound=1&timeout=30")!))
+        #expect(request.command == .done)
+        #expect(request.sound == true)
+        #expect(request.timeout == 30)
+    }
+
+    @Test("boolean spellings")
+    func flags() throws {
+        for (text, expected) in [("true", true), ("yes", true), ("on", true), ("0", false), ("false", false), ("no", false), ("off", false)] {
+            let request = try #require(Request(url: URL(string: "notch://fail?sound=\(text)")!))
+            #expect(request.sound == expected, "sound=\(text)")
+        }
+        // A bare flag counts as true.
+        let bare = try #require(Request(url: URL(string: "notch://done?sound")!))
+        #expect(bare.sound == true)
+    }
+
+    @Test("commands with no fields, in both URL shapes")
+    func bareCommands() throws {
+        #expect(Request(url: URL(string: "notch://list")!)?.command == .list)
+        #expect(Request(url: URL(string: "notch://ping")!)?.command == .ping)
+        #expect(Request(url: URL(string: "notch://clear")!)?.command == .clear)
+        #expect(Request(url: URL(string: "notch:///clear")!)?.command == .clear)
+        #expect(Request(url: URL(string: "NOTCH://Push?title=x")!)?.command == .push)
+    }
+
+    @Test("unknown fields are ignored")
+    func unknownField() throws {
+        let request = try #require(Request(url: URL(string: "notch://push?title=x&colour=red")!))
+        #expect(request.title == "x")
+    }
+
+    @Test("bad input returns nil")
+    func badInput() {
+        #expect(Request(url: URL(string: "https://example.com/push?title=x")!) == nil)
+        #expect(Request(url: URL(string: "notch://dance?title=x")!) == nil)
+        #expect(Request(url: URL(string: "notch://")!) == nil)
+        #expect(Request(url: URL(string: "notch://push?progress=lots")!) == nil)
+        #expect(Request(url: URL(string: "notch://done?sound=maybe")!) == nil)
+        #expect(Request(url: URL(string: "notch://done?timeout=soon")!) == nil)
+    }
+
+    @Test("a request turns back into the same URL")
+    func roundTrip() throws {
+        let original = Request(command: .push, id: "deploy", title: "Deploying site", progress: 40, sound: true)
+        let url = try #require(original.url)
+        #expect(url.absoluteString == "notch://push?id=deploy&title=Deploying%20site&progress=40&sound=1")
+        #expect(Request(url: url) == original)
+    }
+}
+
+@Suite("Activity limits")
+struct ActivityLimitsTests {
+    @Test("valid ids")
+    func validIDs() {
+        for id in ["deploy", "a", "build-42", "my.job_1", String(repeating: "x", count: 64)] {
+            #expect(ActivityLimits.isValidID(id), Comment(rawValue: id))
+            #expect(ActivityLimits.idProblem(id) == nil, Comment(rawValue: id))
+        }
+    }
+
+    @Test("invalid ids")
+    func invalidIDs() {
+        for id in ["", "has space", "slash/no", "emoji\u{1F600}", String(repeating: "x", count: 65), "semi;colon"] {
+            #expect(!ActivityLimits.isValidID(id), Comment(rawValue: id))
+            #expect(ActivityLimits.idProblem(id) != nil, Comment(rawValue: id))
+        }
+    }
+
+    @Test("random ids are eight lowercase hex characters and differ")
+    func randomIDs() {
+        let ids = (0..<50).map { _ in ActivityLimits.randomID() }
+        for id in ids {
+            #expect(id.count == 8)
+            #expect(id.allSatisfy { "0123456789abcdef".contains($0) }, Comment(rawValue: id))
+            #expect(ActivityLimits.isValidID(id))
+        }
+        #expect(Set(ids).count > 45)
+    }
+
+    @Test("titles")
+    func titles() {
+        #expect(ActivityLimits.titleProblem("Deploying") == nil)
+        #expect(ActivityLimits.titleProblem("") != nil)
+        #expect(ActivityLimits.titleProblem("   ") != nil)
+        #expect(ActivityLimits.titleProblem(String(repeating: "t", count: 200)) == nil)
+        #expect(ActivityLimits.titleProblem(String(repeating: "t", count: 201)) != nil)
+    }
+}
+
+@Suite("Duration text")
+struct DurationTextTests {
+    @Test("formats")
+    func formats() {
+        #expect(DurationText.short(0.8) == "0.8s")
+        #expect(DurationText.short(0) == "0.0s")
+        #expect(DurationText.short(12) == "12s")
+        #expect(DurationText.short(59.4) == "59s")
+        #expect(DurationText.short(72) == "1m 12s")
+        #expect(DurationText.short(3780) == "1h 03m")
+        #expect(DurationText.short(-5) == "0.0s")
+    }
+}
