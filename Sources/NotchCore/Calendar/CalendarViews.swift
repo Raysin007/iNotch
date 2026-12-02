@@ -158,7 +158,6 @@ struct CalendarRow: View {
     /// (Local stands in for @State, see Theme/NotchTheme.swift.)
     @StateObject private var now = Local(Date())
 
-    private let tickSeconds: UInt64 = 30
 
     var body: some View {
         NotchCard(padding: NotchTheme.Spacing.s2) {
@@ -174,7 +173,7 @@ struct CalendarRow: View {
         .task(id: model.nextEvent) {
             now.value = Date()
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: tickSeconds * 1_000_000_000)
+                try? await Task.sleep(nanoseconds: NotchTheme.Timing.calendarTickSeconds * 1_000_000_000)
                 guard !Task.isCancelled else { return }
                 now.value = Date()
             }

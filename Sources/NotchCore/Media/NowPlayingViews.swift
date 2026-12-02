@@ -7,7 +7,7 @@ struct NowPlayingCompactLeading: View {
     var body: some View {
         ArtworkView(data: info.artworkData, side: NotchTheme.Spacing.s6)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .padding(.leading, NotchTheme.Spacing.s2)
+            .padding(.leading, NotchTheme.Spacing.s3)
             .animation(NotchTheme.quick, value: info.artworkData)
     }
 }
@@ -19,7 +19,7 @@ struct NowPlayingCompactTrailing: View {
     var body: some View {
         EqualizerBars(isPlaying: info.isPlaying)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
-            .padding(.trailing, NotchTheme.Spacing.s2)
+            .padding(.trailing, NotchTheme.Spacing.s3)
     }
 }
 
@@ -111,7 +111,7 @@ struct NowPlayingCard: View {
         switch app {
         case .music: return "Music"
         case .spotify: return "Spotify"
-        case .other: return "Now Playing"
+        case .other: return "Now playing"
         }
     }
 }

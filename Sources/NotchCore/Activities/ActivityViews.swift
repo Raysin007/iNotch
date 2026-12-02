@@ -30,9 +30,9 @@ extension Activity {
     /// The word shown instead of a percent: running, done or failed.
     var stateWord: String {
         switch state {
-        case .running: return "running"
-        case .succeeded: return "done"
-        case .failed: return "failed"
+        case .running: return "Running"
+        case .succeeded: return "Done"
+        case .failed: return "Failed"
         }
     }
 
@@ -102,7 +102,7 @@ private struct SpinningRing: View {
             .stroke(NotchTheme.accent, style: StrokeStyle(lineWidth: thinLine, lineCap: .round))
             .rotationEffect(.degrees(rotation.value))
             .onAppear {
-                withAnimation(.linear(duration: 1).repeatForever(autoreverses: false)) {
+                withAnimation(NotchTheme.spin) {
                     rotation.value = 360
                 }
             }
@@ -129,7 +129,7 @@ struct ActivityCompactTrailing: View {
                         .foregroundStyle(NotchTheme.textSecondary)
                 }
             }
-            NotchProgressBar(fraction: activity.fraction, height: thinLine)
+            NotchProgressBar(fraction: activity.fraction)
         }
         .padding(.horizontal, NotchTheme.Spacing.s3)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -183,7 +183,6 @@ struct ActivitiesPanel: View {
     @ObservedObject var model: NotchViewModel
 
     /// How many rows fit beside the calendar row without crowding.
-    private static let visibleRows = 3
 
     var body: some View {
         NotchCard(padding: NotchTheme.Spacing.s2) {
@@ -193,7 +192,7 @@ struct ActivitiesPanel: View {
             } else {
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: NotchTheme.Spacing.s1) {
-                        ForEach(Array(model.activities.prefix(ActivitiesPanel.visibleRows))) { activity in
+                        ForEach(Array(model.activities.prefix(NotchTheme.Size.maxActivityRows))) { activity in
                             ActivityRow(activity: activity, remove: { remove(activity) })
                                 .transition(.opacity.combined(with: .move(edge: .top)))
                         }
@@ -202,6 +201,7 @@ struct ActivitiesPanel: View {
                                 Spacer(minLength: 0)
                                 Button("Clear", action: clearFinished)
                                     .buttonStyle(NotchButtonStyle())
+                                    .help("Remove the finished activities")
                             }
                         }
                     }
@@ -254,7 +254,7 @@ private struct ActivityRow: View {
                     .lineLimit(1)
                     .truncationMode(.tail)
                 if activity.isRunning, activity.progress != nil {
-                    NotchProgressBar(fraction: activity.fraction, height: thinLine)
+                    NotchProgressBar(fraction: activity.fraction)
                 } else if let subtitle = activity.subtitle ?? (activity.isFinished ? activity.finishedText : nil) {
                     Text(subtitle)
                         .font(NotchTheme.Font.caption)

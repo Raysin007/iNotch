@@ -23,8 +23,8 @@ struct NotchView: View {
             .clipShape(shape)
             .shadow(
                 color: presentation == .closed ? .clear : NotchTheme.shadow,
-                radius: 14,
-                y: 8
+                radius: NotchTheme.Shadow.radius,
+                y: NotchTheme.Shadow.yOffset
             )
             // Pin to the top centre of the (larger) transparent panel.
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -116,7 +116,7 @@ struct OpenContentView: View {
         VStack(spacing: NotchTheme.Spacing.s2) {
             HStack(alignment: .top, spacing: NotchTheme.Spacing.s2) {
                 NowPlayingCard(model: model)
-                    .frame(width: 200)
+                    .frame(width: NotchTheme.Size.mediaCardWidth)
 
                 VStack(spacing: NotchTheme.Spacing.s2) {
                     ActivitiesPanel(model: model)

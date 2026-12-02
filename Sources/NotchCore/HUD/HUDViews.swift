@@ -41,7 +41,7 @@ struct HUDCompactTrailing: View {
                 .animation(NotchTheme.quick, value: percent)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.trailing, NotchTheme.Spacing.s3)
+        .padding(.horizontal, NotchTheme.Spacing.s3)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(percent) percent\(hud.isMuted ? ", muted" : "")")
     }

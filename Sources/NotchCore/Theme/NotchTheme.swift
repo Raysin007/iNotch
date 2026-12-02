@@ -87,6 +87,17 @@ enum NotchTheme {
         static let controlHeight: CGFloat = 28
         static let thumbnail: CGFloat = 44
         static let artwork: CGFloat = 64
+        /// Width of the now playing card in the open notch.
+        static let mediaCardWidth: CGFloat = 200
+        /// How many activity rows the open notch lists before the rest is hidden.
+        static let maxActivityRows = 3
+    }
+
+    // MARK: Shadow under the shape when it is not closed
+
+    enum Shadow {
+        static let radius: CGFloat = 14
+        static let yOffset: CGFloat = 8
     }
 
     // MARK: Motion
@@ -95,6 +106,8 @@ enum NotchTheme {
     static let spring = Animation.spring(response: 0.38, dampingFraction: 0.78)
     /// For small things inside the notch: hover tints, progress, toggles.
     static let quick = Animation.spring(response: 0.25, dampingFraction: 0.85)
+    /// One full turn per second, for indeterminate rings.
+    static let spin = Animation.linear(duration: 1).repeatForever(autoreverses: false)
 
     // MARK: Timing
 
@@ -105,6 +118,8 @@ enum NotchTheme {
         static let hudSeconds: TimeInterval = 1.5
         /// How long a finished activity stays in the list before it is removed.
         static let finishedActivitySeconds: TimeInterval = 60
+        /// How often relative times like "in 12 min" are refreshed.
+        static let calendarTickSeconds: UInt64 = 30
     }
 }
 

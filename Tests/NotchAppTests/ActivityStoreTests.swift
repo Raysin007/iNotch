@@ -289,10 +289,10 @@ struct ActivityStoreTests {
         let running = Activity(id: "a", title: "t", progress: 40)
         #expect(running.resolvedSymbol == "arrow.triangle.2.circlepath")
         #expect(running.percentText == "40%")
-        #expect(running.stateWord == "running")
+        #expect(running.stateWord == "Running")
         #expect(Activity(id: "a", title: "t", icon: "hammer").resolvedSymbol == "hammer")
         #expect(Activity(id: "a", title: "t", icon: "not.a.real.symbol.name").resolvedSymbol == "arrow.triangle.2.circlepath")
-        #expect(Activity(id: "a", title: "t", state: .succeeded).stateWord == "done")
+        #expect(Activity(id: "a", title: "t", state: .succeeded).stateWord == "Done")
         #expect(Activity(id: "a", title: "t", state: .failed).resolvedSymbol == "xmark.circle.fill")
     }
 }
