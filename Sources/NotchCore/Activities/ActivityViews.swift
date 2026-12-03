@@ -267,7 +267,7 @@ struct ActivitiesPanel: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView(.vertical, showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: NotchTheme.Spacing.s1) {
+                    VStack(alignment: .leading, spacing: NotchTheme.Spacing.s2) {
                         ForEach(Array(model.activities.prefix(NotchTheme.Size.maxActivityRows))) { activity in
                             ActivityRow(activity: activity, remove: { remove(activity) })
                                 .transition(.opacity.combined(with: .move(edge: .top)))
@@ -315,22 +315,40 @@ private struct ActivityRow: View {
     var activity: Activity
     var remove: () -> Void
 
+    /// (Local stands in for @State, see Theme/NotchTheme.swift.)
+    @StateObject private var hover = Local(false)
+
+    /// The middle column is narrow, so the row is two full width lines: the
+    /// title with a short status at its end, then the subtitle or progress.
+    /// The link and remove buttons take the status's place on hover instead
+    /// of always squeezing the title.
     var body: some View {
-        HStack(spacing: NotchTheme.Spacing.s2) {
+        HStack(alignment: .top, spacing: NotchTheme.Spacing.s2) {
             Image(systemName: activity.resolvedSymbol)
                 .font(NotchTheme.Font.iconSmall)
                 .foregroundStyle(activity.stateTint)
                 .modifier(Pulse(active: activity.isWaiting))
-                .frame(width: NotchTheme.Spacing.s5)
+                .frame(width: NotchTheme.Spacing.s5, height: NotchTheme.Size.smallControl)
 
-            VStack(alignment: .leading, spacing: NotchTheme.Spacing.s1) {
-                Text(activity.title)
-                    .font(NotchTheme.Font.bodyStrong)
-                    .foregroundStyle(NotchTheme.textPrimary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: NotchTheme.Spacing.s1) {
+                    Text(activity.title)
+                        .font(NotchTheme.Font.bodyStrong)
+                        .foregroundStyle(NotchTheme.textPrimary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    trailing
+                        // Swift note: fixedSize lets the status keep its own
+                        // width, so "Running" never wraps onto two lines;
+                        // the title is the part that gives way.
+                        .fixedSize()
+                }
+                .frame(height: NotchTheme.Size.smallControl)
+
                 if activity.state == .running, activity.progress != nil {
                     NotchProgressBar(fraction: activity.fraction)
+                        .padding(.vertical, NotchTheme.Spacing.s1)
                 } else if let subtitle = activity.subtitle ?? (activity.state == .running ? nil : activity.statusText) {
                     Text(subtitle)
                         .font(NotchTheme.Font.caption)
@@ -339,35 +357,49 @@ private struct ActivityRow: View {
                         .truncationMode(.tail)
                 }
             }
-            .contentShape(Rectangle())
-            .onTapGesture { openLink(of: activity) }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { openLink(of: activity) }
+        .onHover { hover.value = $0 }
+        .help(activity.linkHint ?? activity.title)
+        .animation(NotchTheme.quick, value: activity.progress)
+        .animation(NotchTheme.quick, value: hover.value)
+    }
 
-            Spacer(minLength: NotchTheme.Spacing.s2)
-
-            if activity.state == .running, let percent = activity.percentText {
-                Text(percent)
-                    .font(NotchTheme.Font.number)
-                    .foregroundStyle(NotchTheme.textSecondary)
-            } else {
+    @ViewBuilder private var trailing: some View {
+        if hover.value {
+            HStack(spacing: 2) {
+                if activity.url != nil {
+                    Button(action: { openLink(of: activity) }) {
+                        Image(systemName: "arrow.up.right")
+                    }
+                    .buttonStyle(NotchIconButtonStyle(size: NotchTheme.Size.smallControl, font: NotchTheme.Font.label))
+                    .help(activity.linkHint ?? "Open")
+                }
+                Button(action: remove) {
+                    Image(systemName: "xmark")
+                }
+                .buttonStyle(NotchIconButtonStyle(size: NotchTheme.Size.smallControl, font: NotchTheme.Font.label))
+                .help("Remove")
+            }
+            .transition(.opacity)
+        } else if activity.state == .running, let percent = activity.percentText {
+            Text(percent)
+                .font(NotchTheme.Font.number)
+                .foregroundStyle(NotchTheme.textSecondary)
+        } else {
+            HStack(spacing: 2) {
                 Text(activity.stateWord)
                     .font(NotchTheme.Font.label)
                     .foregroundStyle(activity.state == .running ? NotchTheme.textSecondary : activity.stateTint)
-            }
-
-            if activity.url != nil {
-                Button(action: { openLink(of: activity) }) {
+                if activity.url != nil {
+                    // A hint that the row is a link; the button shows on hover.
                     Image(systemName: "arrow.up.right")
+                        .font(NotchTheme.Font.label)
+                        .foregroundStyle(NotchTheme.textTertiary)
                 }
-                .buttonStyle(NotchIconButtonStyle())
-                .help(activity.linkHint ?? "Open")
             }
-
-            Button(action: remove) {
-                Image(systemName: "xmark")
-            }
-            .buttonStyle(NotchIconButtonStyle())
-            .help("Remove")
+            .lineLimit(1)
         }
-        .animation(NotchTheme.quick, value: activity.progress)
     }
 }
