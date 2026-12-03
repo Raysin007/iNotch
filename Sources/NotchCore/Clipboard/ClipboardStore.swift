@@ -213,9 +213,16 @@ final class ClipboardStore {
 
     /// Adds content at the top. The same content copied again moves up
     /// instead of appearing twice.
+    /// Puts `content` at the top. Something already in the list keeps its id,
+    /// so SwiftUI sees the same row move up rather than one row vanish and
+    /// another appear; that keeps the row's "Copied" flash on screen after a
+    /// click.
     private func record(_ content: ClipboardItem.Content, sourceApp: String?) {
+        let existing = model.clipboardItems.first { $0.content == content }
         var items = model.clipboardItems.filter { $0.content != content }
-        items.insert(ClipboardItem(content: content, copiedAt: now(), sourceApp: sourceApp), at: 0)
+        var item = ClipboardItem(content: content, copiedAt: now(), sourceApp: sourceApp)
+        if let existing { item.id = existing.id }
+        items.insert(item, at: 0)
         if items.count > Self.capacity {
             items.removeLast(items.count - Self.capacity)
         }

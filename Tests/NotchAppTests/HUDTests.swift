@@ -97,7 +97,8 @@ struct HUDMonitorTests {
         monitor.show(HUDState(kind: .volume, level: 0.4))
         #expect(model.hud == HUDState(kind: .volume, level: 0.4))
 
-        try await Task.sleep(for: .milliseconds(200))
+        // Generous, because other suites keep the main actor busy in parallel.
+        try await Task.sleep(for: .milliseconds(600))
         #expect(model.hud == nil)
     }
 

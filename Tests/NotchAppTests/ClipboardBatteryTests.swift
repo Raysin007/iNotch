@@ -112,6 +112,13 @@ struct ClipboardTests {
         #expect(pasteboard.string(forType: .string) == "one")
         store.checkForChanges()
         #expect(model.clipboardItems.map(\.content) == [.text("one"), .text("two")])
+        // Same row, moved up, so its "Copied" flash stays visible.
+        #expect(model.clipboardItems[0].id == one.id)
+
+        // Copying the same text again in another app also keeps the row.
+        put("two", on: pasteboard); store.checkForChanges()
+        #expect(model.clipboardItems.map(\.content) == [.text("two"), .text("one")])
+        #expect(model.clipboardItems[1].id == one.id)
     }
 
     @Test("history holds at most 50, and remove and clear work")
