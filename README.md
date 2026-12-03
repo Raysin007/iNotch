@@ -1,3 +1,5 @@
+<img src="Resources/AppIcon.png" alt="iNotch icon" width="128">
+
 # iNotch
 
 iNotch turns the MacBook notch into a live status surface, the way the iPhone

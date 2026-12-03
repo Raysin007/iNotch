@@ -37,6 +37,7 @@ First public version. Nothing has shipped before this.
 - Clipboard history and battery in the top right of the open notch. The
   history is kept in memory only, skips password manager entries, and reads
   only once iNotch is allowed under Paste from Other Apps (macOS 15.4+).
+- App icon: a notch over a blue night sky, with a status light and a level meter.
 - Settings window from the status bar menu: feature switches with permission
   status and a button to the right System Settings pane, switches for the
   built in sources (git for every repository through a global hooks folder

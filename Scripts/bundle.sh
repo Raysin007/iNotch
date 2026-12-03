@@ -54,6 +54,9 @@ mkdir -p "$CONTENTS/MacOS" "$CONTENTS/Helpers" "$CONTENTS/Resources"
 mkdir -p "$CONTENTS/Resources/ThirdPartyLicenses"
 cp "$ROOT/.build/checkouts/SwiftTerm/LICENSE" "$CONTENTS/Resources/ThirdPartyLicenses/SwiftTerm.txt"
 
+# The app icon, made from the design by Scripts/make-icon.sh.
+cp "$ROOT/Resources/AppIcon.icns" "$CONTENTS/Resources/AppIcon.icns"
+
 cp "$BIN_DIR/NotchApp" "$CONTENTS/MacOS/NotchApp"
 cp "$BIN_DIR/notch" "$CONTENTS/Helpers/notch"
 chmod +x "$CONTENTS/MacOS/NotchApp" "$CONTENTS/Helpers/notch"

@@ -127,8 +127,10 @@ Sources/NotchCLI/        the `notch` command: main, CLIArguments, CLICommands, R
                          InstallCommand (thin: maps arguments to NotchInstall and prints)
 Sources/NotchProtocol/   also ActivityLimits, DurationText, RequestURL (notch:// parsing)
 Tests/                   NotchAppTests (@testable import NotchCore), NotchProtocolTests
-Scripts/                 bundle.sh, release.sh, test.sh
+Scripts/                 bundle.sh, release.sh, test.sh, make-icon.sh (+ make-icon.swift)
 Resources/Info.plist     template for the bundle (placeholder bundle id com.notchapp.Notch)
+Resources/AppIcon.*      app icon: AppIcon.png (1024 px, transparent) and AppIcon.icns, both made
+                         from the designer's PNG by Scripts/make-icon.sh; bundle.sh copies the .icns
 docs/                    CLI, PROTOCOL, PLUGINS, INSTALL, ARCHITECTURE, LAUNCH_CHECKLIST
 examples/                demo script, git hook, Makefile, npm scripts, Claude Code hooks, deploy script
 packaging/homebrew/      cask template for a personal tap
