@@ -49,11 +49,14 @@ final class NotchController {
             }
     }
 
-    /// Lets the panel take the keyboard only while the terminal shows, and
-    /// hands it back as soon as the terminal is not on screen.
+    /// Lets the panel take the keyboard only while the terminal shows. A
+    /// panel that already has it keeps it while the user switches to another
+    /// tab, because handing it back means hiding the window for a moment,
+    /// which flickers. It goes back when the notch closes or the user clicks
+    /// elsewhere.
     private func syncKeyboard() {
         guard let panel else { return }
-        let wantsKeys = model.isOpen && model.openTab == .terminal
+        let wantsKeys = model.isOpen && (model.openTab == .terminal || panel.isKeyWindow)
         guard panel.allowsKey != wantsKeys else { return }
         panel.allowsKey = wantsKeys
         if !wantsKeys, panel.isKeyWindow {
@@ -216,8 +219,9 @@ final class NotchController {
                 return
             }
             // Someone is typing in the terminal. Stay open until they click
-            // elsewhere; the resign key observer closes it then.
-            if self.model.isTerminalFocused {
+            // elsewhere; the resign key observer closes it then. On another
+            // tab nobody is typing, so the notch closes on leave as usual.
+            if self.model.isTerminalFocused, self.model.openTab == .terminal {
                 self.closeTask = nil
                 return
             }

@@ -58,11 +58,15 @@ struct NotchView: View {
             }
 
         case .open:
-            Group {
+            // Swift note: a ZStack is one real container, so the modifiers
+            // below shape the open notch once. A Group would hand every
+            // modifier to its child instead, so switching tabs ran the whole
+            // open and close animation (icons included) on each switch.
+            ZStack(alignment: .top) {
                 switch model.openTab {
-                case .home: OpenContentView(model: model)
-                case .terminal: NotchTerminalPanel()
-                case .clipboard: ClipboardPanel(model: model)
+                case .home: OpenContentView(model: model).transition(.opacity)
+                case .terminal: NotchTerminalPanel().transition(.opacity)
+                case .clipboard: ClipboardPanel(model: model).transition(.opacity)
                 }
             }
             // Keep content clear of the physical notch and the side curves.
