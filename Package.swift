@@ -7,7 +7,7 @@ let package = Package(
         .macOS(.v14)
     ],
     products: [
-        // The menu bar app that draws over the notch.
+        // The menu bar apps that draws over the notch.
         .executable(name: "NotchApp", targets: ["NotchApp"]),
         // The command line tool that posts live activities to the app.
         .executable(name: "notch", targets: ["NotchCLI"]),
