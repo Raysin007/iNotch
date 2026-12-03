@@ -39,8 +39,10 @@ URL scheme or local socket feeding an activity queue in the app.
 3. Now playing (Music, Spotify over Apple events) and volume/brightness HUD: built,
    volume HUD checked live; media and brightness not checked live
 4. File shelf: built, store unit tested; real drag in and out not yet tried by hand
-5. Calendar next event with Join: built, selection and link detection unit tested;
-   needs the bundle (Scripts/bundle.sh) for permission; not yet granted and seen
+5. Month calendar with a dot on the next event's day: built, selection and link detection
+   unit tested; needs the bundle (Scripts/bundle.sh) for permission; not yet granted and
+   seen. The next event row with Join was removed on 2026-12-03 (rarely had anything to
+   show); the activities list now fills the middle column
 6. Public docs, cask template, release script, launch checklist: written. Launch
    itself waits on the licence decision and the user creating the repos
 7. Settings window (status bar menu > Settings): feature switches that start and stop
@@ -135,8 +137,8 @@ How it works:
 - Hover is detected with global and local `NSEvent` monitors for `.mouseMoved`
   and `.leftMouseDragged`, comparing `NSEvent.mouseLocation` with a hot zone
   around the notch. Leaving the open rect closes it after 250 ms.
-- Open size is 680 x 290: now playing (200 wide), activities with the next event
-  under them, month calendar (196 wide), file shelf along the bottom. Every
+- Open size is 680 x 290: now playing (200 wide), activities in the middle,
+  month calendar (196 wide), file shelf along the bottom. Every
   column has a fixed width or height so content changes cannot move neighbours.
   Animation is a spring (response 0.38, damping 0.78).
 - All controller and model classes are `@MainActor`.

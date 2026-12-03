@@ -45,7 +45,8 @@ First public version. Nothing has shipped before this.
 - Now playing for Music and Spotify through Apple events, with play controls.
 - Volume and brightness HUD.
 - File shelf: drop files on the notch, drag them back out.
-- Next calendar event with a Join button for video calls (bundled app only).
+- Month calendar with a marker on the day of the next event (event data needs
+  the bundled app).
 - `Scripts/bundle.sh` to build `dist/iNotch.app` with the CLI inside, and
   `Scripts/release.sh` to zip it and print the release steps.
 - Homebrew cask template under `packaging/homebrew`.

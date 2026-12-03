@@ -139,12 +139,8 @@ struct OpenContentView: View {
                     .frame(width: NotchTheme.Size.mediaCardWidth)
                     .frame(maxHeight: .infinity)
 
-                VStack(spacing: NotchTheme.Spacing.s2) {
-                    ActivitiesPanel(model: model)
-                        .frame(maxHeight: .infinity)
-                    CalendarRow(model: model)
-                        .frame(height: NotchTheme.Size.controlHeight + 2 * NotchTheme.Spacing.s2)
-                }
+                ActivitiesPanel(model: model)
+                    .frame(maxHeight: .infinity)
 
                 CalendarMonthView(model: model)
                     .frame(width: NotchTheme.Size.calendarWidth)

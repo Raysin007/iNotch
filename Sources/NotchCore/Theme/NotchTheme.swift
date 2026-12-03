@@ -137,8 +137,6 @@ enum NotchTheme {
         static let hudSeconds: TimeInterval = 1.5
         /// How long a finished activity stays in the list before it is removed.
         static let finishedActivitySeconds: TimeInterval = 60
-        /// How often relative times like "in 12 min" are refreshed.
-        static let calendarTickSeconds: UInt64 = 30
     }
 }
 

@@ -72,32 +72,3 @@ enum CalendarSelection {
         return live.first
     }
 }
-
-/// The short time label next to the event title.
-enum CalendarTimeText {
-    /// "all day", "now", "in 12 min" or "at 14:30". The hour format follows the
-    /// locale, so US users see "at 2:30 PM". `locale` and `timeZone` are
-    /// parameters only so tests get a stable string on any machine.
-    static func text(
-        start: Date,
-        isAllDay: Bool,
-        now: Date = Date(),
-        locale: Locale = .current,
-        timeZone: TimeZone = .current
-    ) -> String {
-        if isAllDay { return "all day" }
-        let remaining = start.timeIntervalSince(now)
-        if remaining <= 0 { return "now" }
-        if remaining < 3600 {
-            // Round up so an event 30 seconds away reads "in 1 min", not "in 0 min".
-            let minutes = Int((remaining / 60).rounded(.up))
-            return "in \(minutes) min"
-        }
-        let style = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, timeZone: timeZone)
-        return "at \(start.formatted(style))"
-    }
-
-    static func text(for event: CalendarEvent, now: Date = Date()) -> String {
-        text(start: event.start, isAllDay: event.isAllDay, now: now)
-    }
-}
