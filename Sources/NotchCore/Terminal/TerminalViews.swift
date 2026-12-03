@@ -95,6 +95,9 @@ struct NotchTabBar: View {
         HStack(spacing: NotchTheme.Spacing.s1) {
             tab(.home, symbol: "house.fill", help: "Home")
             tab(.terminal, symbol: "terminal.fill", help: "Terminal")
+            if model.isMonitorEnabled {
+                tab(.monitor, symbol: "gauge.with.dots.needle.67percent", help: "System monitor")
+            }
         }
     }
 

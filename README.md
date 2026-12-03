@@ -37,6 +37,7 @@ but the project has not had its first public release. See
 | Volume and brightness HUD | A small indicator in the notch when volume or brightness changes. | In 0.1.0 |
 | File shelf | Drop files on the notch, drag them out again later. | In 0.1.0 |
 | Terminal in the notch | A home icon and a terminal icon sit in the top left of the open notch. The terminal is a full shell (your login shell, colours, vim and htop work) that keeps running while the notch is closed. | In 0.1.0 |
+| System monitor | A gauge icon next to the terminal opens CPU use, memory, storage, network speed and temperatures, with small graphs for the last minute. Reads only while the tab is open. | In 0.1.0 |
 | Clipboard history | A clipboard icon in the top right of the open notch shows what you copied recently. Click an entry to copy it again. Kept in memory only, never written to disk; password manager entries are skipped. | In 0.1.0 |
 | Battery | Battery level and charging state in the top right of the open notch. | In 0.1.0 |
 | Month calendar | Current month with navigation controls, today highlight, and a marker for the next event. Event data needs the bundled app and calendar permission. | In 0.1.0 |
@@ -190,10 +191,17 @@ Brightness has no supported API on Apple Silicon
 reads it through a private framework. That code lives in one file, is marked as
 private, and the HUD simply does nothing if it stops working.
 
+CPU temperature has no public API on Apple Silicon either. The system monitor
+reads the temperature sensors through private IOKit functions, kept in one file
+(`Monitor/TemperatureSensors.swift`). If they stop working it shows the public
+thermal state instead
+([ProcessInfo.thermalState](https://developer.apple.com/documentation/foundation/processinfo/thermalstate)).
+CPU, memory, storage and network use public APIs. None of it needs a permission.
+
 Every feature apart from live activities can be switched off in Settings
 (status bar icon, then Settings). The same switches are plain defaults keys,
 read at launch: `nowPlaying`, `volumeHUD`, `brightnessHUD`, `shelf`,
-`calendar`, `clipboard`, `battery`, for example
+`calendar`, `clipboard`, `battery`, `systemMonitor`, for example
 `defaults write com.notchapp.Notch brightnessHUD -bool false`.
 
 ## Out of scope for v1
@@ -231,6 +239,7 @@ Sources/NotchCore/             the app as a library so tests can import it
   Terminal/                    the notch terminal (SwiftTerm)
   Clipboard/                   clipboard history store and views
   Battery/                     battery monitor and the top right bar
+  Monitor/                     system monitor readers, temperature sensors, views
 Sources/NotchCLI/              the notch command
 Tests/NotchAppTests/           swift-testing tests for NotchCore
 Tests/NotchProtocolTests/      swift-testing tests for the protocol

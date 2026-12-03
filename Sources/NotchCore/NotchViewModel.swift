@@ -44,6 +44,7 @@ final class NotchViewModel: ObservableObject {
     enum OpenTab: Equatable {
         case home
         case terminal
+        case monitor
         case clipboard
     }
 
@@ -58,6 +59,9 @@ final class NotchViewModel: ObservableObject {
     @Published var clipboardItems: [ClipboardItem] = []
     /// False when clipboard history is switched off: no icon, no watching.
     @Published var isClipboardEnabled = true
+    @Published var isMonitorEnabled = true
+    /// The latest sample, while the monitor tab has been on screen.
+    @Published var systemStats: SystemStats?
     /// Whether macOS lets iNotch read the clipboard in the background.
     @Published var clipboardStatus: FeatureStatus = .idle
     /// The internal battery, or nil on a Mac without one (or when switched off).

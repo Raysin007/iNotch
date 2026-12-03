@@ -247,7 +247,7 @@ struct SettingsView: View {
         case .calendar: return model.calendarStatus
         case .brightnessHUD: return model.brightnessStatus
         case .clipboard: return model.clipboardStatus
-        case .volumeHUD, .shelf, .battery: return nil
+        case .volumeHUD, .shelf, .battery, .systemMonitor: return nil
         }
     }
 }

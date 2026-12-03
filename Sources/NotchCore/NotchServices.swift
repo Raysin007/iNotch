@@ -16,6 +16,7 @@ final class NotchServices {
     let calendar: CalendarService
     let clipboard: ClipboardStore
     let battery: BatteryMonitor
+    let systemMonitor: SystemMonitor
 
     private var running: Set<NotchSettings.Feature> = []
     private var settingsWatch: AnyCancellable?
@@ -31,6 +32,7 @@ final class NotchServices {
         calendar = CalendarService(model: model)
         clipboard = ClipboardStore(model: model)
         battery = BatteryMonitor(model: model)
+        systemMonitor = SystemMonitor(model: model)
     }
 
     func start() {
@@ -103,6 +105,14 @@ final class NotchServices {
             }
         case .battery:
             if on { battery.start() } else { battery.stop() }
+        case .systemMonitor:
+            model.isMonitorEnabled = on
+            if on {
+                systemMonitor.start()
+            } else {
+                systemMonitor.stop()
+                if model.openTab == .monitor { model.openTab = .home }
+            }
         }
     }
 }

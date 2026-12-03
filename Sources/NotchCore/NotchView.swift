@@ -66,6 +66,7 @@ struct NotchView: View {
                 switch model.openTab {
                 case .home: OpenContentView(model: model).transition(.opacity)
                 case .terminal: NotchTerminalPanel().transition(.opacity)
+                case .monitor: MonitorPanel(model: model).transition(.opacity)
                 case .clipboard: ClipboardPanel(model: model).transition(.opacity)
                 }
             }

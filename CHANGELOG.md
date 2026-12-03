@@ -31,6 +31,9 @@ First public version. Nothing has shipped before this.
   SwiftTerm (MIT). The shell keeps running while the notch is closed; Cmd-C,
   Cmd-V, Cmd-A and Cmd-K work; the notch stays open while you type and closes
   when you click elsewhere.
+- System monitor tab next to the terminal: CPU use, memory, storage, network
+  speed and CPU, SSD and battery temperatures, with one minute graphs. It
+  reads only while the tab is open.
 - Clipboard history and battery in the top right of the open notch. The
   history is kept in memory only, skips password manager entries, and reads
   only once iNotch is allowed under Paste from Other Apps (macOS 15.4+).
@@ -61,4 +64,6 @@ First public version. Nothing has shipped before this.
   blocked for third party apps since macOS 15.4, so other players are not read.
 - Brightness has no public API on Apple Silicon. The HUD uses a private
   framework and does nothing if that stops working.
+- CPU temperature has no public API on Apple Silicon. The monitor reads it
+  through a private framework and shows the thermal state if that stops working.
 - No licence chosen yet, so no LICENSE file in this version.

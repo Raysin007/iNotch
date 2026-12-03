@@ -132,6 +132,7 @@ view model and writes its own properties.
 | `Shelf/ShelfStore` | `shelfItems` | Dropped files, persisted between launches. |
 | `Calendar/CalendarService` | `nextEvent`, `calendarStatus` | EventKit, only asks for access when running from a bundle. |
 | `Clipboard/ClipboardStore` | `clipboardItems`, `clipboardStatus` | Checks `NSPasteboard.changeCount` every 500 ms. Reads the contents only when macOS allows background reads (`accessBehavior`, macOS 15.4+), so it never makes macOS ask on every copy. Memory only. |
+| `Monitor/SystemMonitor` | `systemStats` | CPU, memory, storage and network from public kernel counters, temperatures from private HID sensors in `TemperatureSensors.swift`. Sampled once a second by the monitor tab's view while it is on screen, so a closed notch costs nothing. |
 | `Battery/BatteryMonitor` | `battery` | IOKit power sources, updated by a run loop notification rather than polling. |
 
 All controller, model and service classes are `@MainActor`.

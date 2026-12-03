@@ -61,6 +61,12 @@ URL scheme or local socket feeding an activity queue in the app.
    Security > Paste from Other Apps (macOS 15.4+), otherwise shows a hint and a
    button. Battery level and charging from IOKit power sources. Store and battery
    parsing unit tested; the tab, the permission flow and the icons not yet seen
+10. System monitor: a gauge icon next to the terminal icon opens a tab with CPU use
+   (with a one minute graph), memory, storage, network speed (graph) and temperatures
+   (CPU, SSD, battery). Samples once a second only while the tab shows. Temperatures use
+   private IOHIDEventSystemClient functions via dlsym, isolated in TemperatureSensors.swift,
+   falling back to ProcessInfo.thermalState. Maths, formatting and live readers unit
+   tested; the tab not yet seen
 
 ## Explicitly out of scope for v1
 Mirror, games, weather, habit trackers, notes, teleprompter,
@@ -110,6 +116,9 @@ Sources/NotchCore/               everything else, a library so tests can import 
   Terminal/              step 8: NotchTerminalSession (owns the SwiftTerm view and the login shell for
                          the app's life), TerminalViews (NotchTerminalPanel, host view, NotchTabBar)
   Clipboard/             step 9: ClipboardStore (polls changeCount, permission check), ClipboardViews
+  Monitor/               step 10: SystemReadings (CPU, memory, disk, network counters, SystemMath,
+                         MonitorText), TemperatureSensors (private HID sensors, isolated),
+                         SystemMonitor (samples into model.systemStats), MonitorViews
   Battery/               step 9: BatteryMonitor (IOKit power sources), BatteryViews incl. NotchTrailingBar
   Settings/              step 7: NotchSettings (UserDefaults backed switches), SettingsWindow
                          (NSWindow + SwiftUI Form, system look rather than the notch theme)
@@ -165,6 +174,8 @@ How it works:
   been blocked for third-party apps since macOS 15.4. The open-source
   MediaRemoteAdapter project is the current workaround. Keep media a minor
   feature, never the core.
+- CPU temperature has no public API on Apple Silicon. The monitor reads it through
+  private IOKit HID functions; if they go away it shows the thermal state instead.
 - Without an Apple Developer account the app is unsigned, so users must bypass
   Gatekeeper. Acceptable for a developer audience at launch.
 
@@ -188,6 +199,8 @@ Hands-on checks the user must do at the Mac (nothing here can be seen from a she
    `notch timer 1m Tea --sound`, `notch wait "Needs you" --sound`, a `--url` click.
    Top right: battery reads right; the clipboard icon opens the history, "Open System
    Settings" lists iNotch under Paste from Other Apps, set Allow, copy things, click one.
+   Gauge icon next to the terminal: numbers move once a second, graphs fill from the right,
+   values match Activity Monitor roughly.
 1. Shape lines up with the notch, opens on hover, closes on leave, menu bar items
    beside the notch stay clickable while closed.
 2. Run `examples/notch-run-demo.sh` and watch the pill, the ring, the banner.
