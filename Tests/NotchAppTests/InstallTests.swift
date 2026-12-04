@@ -123,6 +123,19 @@ struct InstallTests {
         #expect(read(env.claudeSettings) == "not json")
     }
 
+    @Test("git, every repository: --ci adds the flag to the hook line, and switching it off removes it")
+    func gitGlobalCI() throws {
+        let env = try makeEnvironment()
+        try GitHookInstaller.installGlobal(env)
+        #expect(!GitHookInstaller.globalFollowsCI(env))
+        try GitHookInstaller.installGlobal(env, ci: true)
+        let script = read(GitHookInstaller.globalFolder(env) + "/pre-push")
+        #expect(script.contains(#"hook git-pre-push --git-pid "$PPID" --ci "$@""#))
+        #expect(GitHookInstaller.globalFollowsCI(env))
+        try GitHookInstaller.installGlobal(env, ci: false)
+        #expect(!GitHookInstaller.globalFollowsCI(env))
+    }
+
     @Test("git, every repository: hooks folder, global core.hooksPath, and respect for someone else's")
     func gitGlobal() throws {
         let env = try makeEnvironment()

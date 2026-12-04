@@ -250,10 +250,12 @@ run `notch hook claude`, which reads the event Claude Code puts on stdin
 With `--sound`, Ping plays when Claude needs you and Glass when it finishes.
 Clicking the activity opens the project folder in Finder.
 
-#### `notch install git [--force]` and `notch install git --global`
+#### `notch install git [--global] [--ci] [--force]`
 
 Shows `git push`: `Pushing main to origin` while it runs, then `Pushed main
-to origin` or `Push to origin failed`.
+to origin` or `Push to origin failed`. `git push --dry-run` shows nothing, and
+a push of tags only counts as done once git exits, since tags have no tracking
+branch to check.
 
 Without `--global` it covers the current repository by writing
 `.git/hooks/pre-push` (or wherever `git rev-parse --git-path hooks` points).
@@ -276,6 +278,19 @@ How it works: git runs the hook before the transfer, so the hook posts the
 activity and leaves a small waiter behind that watches for git to exit, then
 checks whether the remote tracking branch now points at the commit that was
 pushed ([githooks, pre-push](https://git-scm.com/docs/githooks#_pre_push)).
+When both the global hook and a repository's own hook carry the iNotch line,
+the push is still shown once: the first hook to run claims it.
+
+With `--ci`, a push to GitHub keeps going after it lands: the same activity
+waits for the GitHub Actions runs the push started, shows `CI running` with
+jobs done out of jobs total, then `CI passed` or `Lint failed` with the failing
+job. Clicking it opens the run. It uses your own
+[GitHub CLI](https://cli.github.com) and its sign in (`brew install gh`, then
+`gh auth login`), through `gh run list` and `gh run view`
+([manual](https://cli.github.com/manual/gh_run_list)). Without gh, for other
+hosts, or when the push starts no runs within 90 seconds, it ends with a plain
+`Pushed`. It stops following after two hours. The settings window has this as
+"Follow GitHub Actions after the push", under git push.
 
 ### `notch hook <kind>`
 

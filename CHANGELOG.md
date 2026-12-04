@@ -31,6 +31,12 @@ First public version. Nothing has shipped before this.
   SwiftTerm (MIT). The shell keeps running while the notch is closed; Cmd-C,
   Cmd-V, Cmd-A and Cmd-K work; the notch stays open while you type and closes
   when you click elsewhere.
+- Downloads as a built in source: browser downloads into ~/Downloads show
+  with size, speed and, for Safari, a percentage. Clicking a finished one
+  shows it in Finder.
+- `notch install git --ci` and a switch in Settings: a push to GitHub stays in
+  the notch while its GitHub Actions runs go, then shows passed or failed with
+  a link to the run. Uses your own `gh` and its sign in.
 - System monitor tab next to the terminal: CPU use, memory, storage, network
   speed and CPU, SSD and battery temperatures, with one minute graphs. It
   reads only while the tab is open.
@@ -56,6 +62,13 @@ First public version. Nothing has shipped before this.
 - Homebrew cask template under `packaging/homebrew`.
 - Documentation: CLI reference, protocol, plugin guide, install guide,
   architecture notes, launch checklist, and copyable examples.
+
+### Fixed
+
+- `git push --dry-run` no longer shows a failed push, and a push of tags only
+  is no longer reported as failed.
+- With both the global git hook and a repository's own iNotch hook, a push
+  showed twice and one copy said it failed. It now shows once.
 
 ### Known limitations
 

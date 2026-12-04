@@ -105,7 +105,7 @@ struct DownloadsWatcherTests {
 
         let partial = folder.appendingPathComponent("report.pdf.crdownload")
         try Data(count: 2_000).write(to: partial)
-        watcher.scan()
+        watcher.scanNow()
         #expect(model.downloadsStatus == .active)
         let running = try #require(model.activities.first)
         #expect(running.title == "report.pdf")
@@ -115,7 +115,7 @@ struct DownloadsWatcherTests {
 
         clock += 1
         try FileManager.default.moveItem(at: partial, to: folder.appendingPathComponent("report.pdf"))
-        watcher.scan()
+        watcher.scanNow()
         let done = try #require(model.activities.first)
         #expect(done.state == .succeeded)
         #expect(done.subtitle == "Downloaded, 2 KB")
@@ -124,11 +124,29 @@ struct DownloadsWatcherTests {
         watcher.stop()
     }
 
+    @Test("scan reads off the main thread and still lands the activity")
+    func backgroundScan() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("notch-downloads-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try Data(count: 10).write(to: folder.appendingPathComponent("a.zip.crdownload"))
+
+        let model = NotchViewModel()
+        let watcher = DownloadsWatcher(model: model, store: ActivityStore(model: model), folder: folder)
+        watcher.scan()
+        watcher.scan() // a second request while the first runs is folded in
+        for _ in 0..<40 where model.activities.isEmpty {
+            try await Task.sleep(nanoseconds: 25_000_000)
+        }
+        #expect(model.activities.map(\.title) == ["a.zip"])
+        watcher.stop()
+    }
+
     @Test("a folder that cannot be read shows the permission hint")
     func unreadable() {
         let model = NotchViewModel()
         let watcher = DownloadsWatcher(model: model, store: ActivityStore(model: model), folder: URL(fileURLWithPath: "/nonexistent-\(UUID().uuidString)"))
-        watcher.scan()
+        watcher.scanNow()
         #expect(model.downloadsStatus == .unavailable(DownloadsWatcher.deniedHint))
     }
 }

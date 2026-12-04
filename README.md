@@ -33,7 +33,8 @@ but the project has not had its first public release. See
 | iNotch shell | A black shape exactly over the notch. Opens on hover, closes when you leave. Spring animation. Screens without a notch get a pill at the top. | Working |
 | `notch` command | Post, update and finish activities from any shell. Prints ids so scripts can track them. `notch run` wraps a command and reports its exit status. `notch timer` counts down, `notch wait` says something needs you. | In 0.1.0 |
 | Live activity pill | A running activity shows a compact pill either side of the notch. Finished ones show a banner under it. One that needs you pulses. Click a row or banner to open its link. | In 0.1.0 |
-| Built in sources | `notch install shell`, `notch install claude`, `notch install git`: terminal commands over 10 seconds, Claude Code sessions, and git pushes, with nothing to write. | In 0.1.0 |
+| Built in sources | `notch install shell`, `notch install claude`, `notch install git`: terminal commands over 10 seconds, Claude Code sessions, and git pushes, with nothing to write. A push to GitHub can be followed into its GitHub Actions runs (`--ci`, uses your `gh`). | In 0.1.0 |
+| Downloads | Browser downloads into ~/Downloads show in the notch with size, speed and (for Safari) a percentage. Click a finished one to show it in Finder. | In 0.1.0 |
 | Local socket and URL scheme | Any language can talk to the app over a Unix socket with one JSON line per request. `notch://` links work from the bundled app. | In 0.1.0 |
 | Now playing | Music and Spotify, read through Apple events. Title, artist, artwork and play controls in the open notch. | In 0.1.0, deliberately small |
 | Volume and brightness HUD | A small indicator in the notch when volume or brightness changes. | In 0.1.0 |
@@ -148,6 +149,7 @@ notch install shell          # terminal commands longer than 10 seconds
 notch install claude         # Claude Code sessions
 notch install git            # git push in this repository
 notch install git --global   # git push in every repository
+notch install git --global --ci   # ...and follow its GitHub Actions runs
 ```
 
 Full reference: [docs/CLI.md](docs/CLI.md).
@@ -175,6 +177,10 @@ iNotch asks for permission only when a feature needs it.
   feature. macOS 14 requires full access to read events
   ([requestFullAccessToEvents](https://developer.apple.com/documentation/eventkit/ekeventstore/requestfullaccesstoevents(completion:))).
   Without the bundle the section shows a hint and never asks.
+- Downloads folder. The Downloads source reads the names and sizes in
+  ~/Downloads, which macOS asks about once
+  ([NSDownloadsFolderUsageDescription](https://developer.apple.com/documentation/bundleresources/information-property-list/nsdownloadsfolderusagedescription)).
+  It never opens the files.
 - Paste from Other Apps (macOS 15.4 and later). Clipboard history reads the
   clipboard in the background, which macOS only allows silently when iNotch is
   set to Allow under Privacy & Security > Paste from Other Apps
@@ -203,7 +209,7 @@ CPU, memory, storage and network use public APIs. None of it needs a permission.
 Every feature apart from live activities can be switched off in Settings
 (status bar icon, then Settings). The same switches are plain defaults keys,
 read at launch: `nowPlaying`, `volumeHUD`, `brightnessHUD`, `shelf`,
-`calendar`, `clipboard`, `battery`, `systemMonitor`, for example
+`calendar`, `clipboard`, `battery`, `systemMonitor`, `downloads`, for example
 `defaults write com.notchapp.Notch brightnessHUD -bool false`.
 
 ## Out of scope for v1
@@ -242,6 +248,7 @@ Sources/NotchCore/             the app as a library so tests can import it
   Clipboard/                   clipboard history store and views
   Battery/                     battery monitor and the top right bar
   Monitor/                     system monitor readers, temperature sensors, views
+  Downloads/                   download tracker and the ~/Downloads watcher
 Sources/NotchCLI/              the notch command
 Tests/NotchAppTests/           swift-testing tests for NotchCore
 Tests/NotchProtocolTests/      swift-testing tests for the protocol

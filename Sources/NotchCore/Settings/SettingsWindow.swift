@@ -53,6 +53,9 @@ final class SettingsState: ObservableObject {
     @Published var claudeInstalled = false
     @Published var claudeSound = false
     @Published var gitStatus: GitHookInstaller.GlobalStatus = .notInstalled
+    /// Whether pushes are followed into GitHub Actions, and whether gh exists.
+    @Published var gitFollowsCI = false
+    @Published var ghFound = false
     /// The last error per source ("shell", "claude", "git"), shown under its row.
     @Published var sourceErrors: [String: String] = [:]
     @Published var launchAtLogin = false
@@ -81,6 +84,8 @@ final class SettingsState: ObservableObject {
         claudeInstalled = claude.installed
         claudeSound = claude.sound
         gitStatus = GitHookInstaller.globalStatus(env)
+        gitFollowsCI = GitHookInstaller.globalFollowsCI(env)
+        ghFound = GitHubCLI.find() != nil
         launchAtLogin = isBundled && SMAppService.mainApp.status == .enabled
         cliPath = Self.findCLI()
     }
@@ -103,7 +108,12 @@ final class SettingsState: ObservableObject {
     }
 
     func setGit(_ on: Bool) {
-        perform("git") { env in on ? try GitHookInstaller.installGlobal(env) : try GitHookInstaller.removeGlobal(env) }
+        perform("git") { env in on ? try GitHookInstaller.installGlobal(env, ci: self.gitFollowsCI) : try GitHookInstaller.removeGlobal(env) }
+    }
+
+    /// Rewrites the git hooks with or without `--ci`.
+    func setGitCI(_ on: Bool) {
+        perform("git") { env in try GitHookInstaller.installGlobal(env, ci: on) }
     }
 
     private func perform(_ key: String, _ work: (InstallEnvironment) throws -> InstallReport) {
@@ -173,6 +183,17 @@ struct SettingsView: View {
                     error: state.sourceErrors["git"],
                     disabledHint: gitDisabledHint
                 )
+                if state.gitStatus == .installed {
+                    Toggle(isOn: Binding(get: { state.gitFollowsCI }, set: { state.setGitCI($0) })) {
+                        Text("Follow GitHub Actions after the push")
+                        Text(state.ghFound
+                            ? "The push stays in the notch until its checks pass or fail, with a link to the run. Uses your gh sign in."
+                            : "Needs the GitHub CLI: brew install gh, then gh auth login.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.leading, 20)
+                }
                 Text("Live activities are always on. They are what the notch command talks to.")
                     .font(.caption)
                     .foregroundStyle(.secondary)

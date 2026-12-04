@@ -36,6 +36,10 @@ URL scheme or local socket feeding an activity queue in the app.
    (app side countdown), and the built in sources `notch install shell|claude|git`
    (zsh snippet, Claude Code hooks via `notch hook claude`, git pre-push hook with a
    detached waiter). All checked end to end against the running app from a shell.
+   Also: `--ci` follows the GitHub Actions runs of a push with the user's own `gh`
+   (checked end to end with a fake gh), dry runs and tag pushes fixed, and a push
+   claimed once per git process so the global plus a repository hook do not double it.
+   Downloads source: step 11 below.
 3. Now playing (Music, Spotify over Apple events) and volume/brightness HUD: built,
    volume HUD checked live; media and brightness not checked live
 4. File shelf: built, store unit tested; real drag in and out not yet tried by hand
@@ -67,12 +71,19 @@ URL scheme or local socket feeding an activity queue in the app.
    private IOHIDEventSystemClient functions via dlsym, isolated in TemperatureSensors.swift,
    falling back to ProcessInfo.thermalState. Maths, formatting and live readers unit
    tested; the tab not yet seen
+11. Downloads source: browser temporary files in ~/Downloads (Safari .download,
+   Chromium .crdownload, Firefox .part) become activities with size, speed and, for
+   Safari, a percentage; a finished one reveals the file in Finder. Read off the main
+   thread because the first read waits on macOS's Downloads prompt. Tracker and
+   watcher unit tested with a real folder; not yet tried with a real browser
 
 ## Explicitly out of scope for v1
 Mirror, games, weather, habit trackers, notes, teleprompter,
 screen recorder, color picker, notification quick-reply, AI features.
 
 ## Later paid candidates (not now)
+Decided 2026-12-04: following GitHub Actions locally with the user's own `gh` is
+free core (nothing hosted). Paid stays for hosted versions of these.
 Hosted integrations (GitHub, Vercel, CI), activities relayed from remote
 machines, iPhone companion, activity history, team channels.
 
@@ -83,7 +94,9 @@ Package.swift                    one dependency: SwiftTerm (MIT, terminal emulat
                                  targets: NotchProtocol (lib), NotchInstall (lib), NotchCore (lib),
                                  NotchApp (exec), NotchCLI (exec, product "notch"),
                                  NotchAppTests, NotchProtocolTests
-Sources/NotchInstall/            hook installers shared by the CLI and the settings window:
+Sources/NotchInstall/            hook installers shared by the CLI and the settings window
+                                 (also GitPush ref parsing and GitHubActions, the gh based CI
+                                 follower, kept here so tests can reach them):
                                  InstallEnvironment (home, how hooks spell the tool), ShellHook,
                                  ClaudeHook, GitHook (per repository, or global core.hooksPath with
                                  delegates to each repository's own hooks)
@@ -116,6 +129,8 @@ Sources/NotchCore/               everything else, a library so tests can import 
   Terminal/              step 8: NotchTerminalSession (owns the SwiftTerm view and the login shell for
                          the app's life), TerminalViews (NotchTerminalPanel, host view, NotchTabBar)
   Clipboard/             step 9: ClipboardStore (polls changeCount, permission check), ClipboardViews
+  Downloads/             step 11: DownloadTracker (pure: listings in, events out), DownloadsWatcher
+                         (folder event source, background reads, posts to ActivityStore)
   Monitor/               step 10: SystemReadings (CPU, memory, disk, network counters, SystemMath,
                          MonitorText), TemperatureSensors (private HID sensors, isolated),
                          SystemMonitor (samples into model.systemStats), MonitorViews
@@ -203,6 +218,10 @@ Hands-on checks the user must do at the Mac (nothing here can be seen from a she
    Settings" lists iNotch under Paste from Other Apps, set Allow, copy things, click one.
    Gauge icon next to the terminal: numbers move once a second, graphs fill from the right,
    values match Activity Monitor roughly.
+   Download something in Safari and in Chrome: pill with size and speed, then
+   "Downloaded", click shows it in Finder (macOS asks for Downloads access once).
+   With gh signed in, Settings > git push > Follow GitHub Actions, push to a repo
+   with a workflow: "CI running" with jobs, then passed or failed with a link.
 1. Shape lines up with the notch, opens on hover, closes on leave, menu bar items
    beside the notch stay clickable while closed.
 2. Run `examples/notch-run-demo.sh` and watch the pill, the ring, the banner.

@@ -15,7 +15,9 @@ import NotchProtocol
 /// (https://developer.apple.com/documentation/bundleresources/information-property-list/nsdownloadsfolderusagedescription).
 @MainActor
 final class DownloadsWatcher {
-    static let source = "downloads"
+    /// Swift note: `nonisolated` lets code off the main actor read this
+    /// constant; a fixed string is safe to share.
+    nonisolated static let source = "downloads"
     static let deniedHint = "Allow iNotch under System Settings > Privacy & Security > Files and Folders > Downloads"
     static let settingsURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders")!
 
@@ -26,6 +28,10 @@ final class DownloadsWatcher {
     private var tracker = DownloadTracker()
     private var folderSource: DispatchSourceFileSystemObject?
     private var pollTask: Task<Void, Never>?
+    /// A read is under way on the background queue, and whether another was
+    /// asked for meanwhile.
+    private var isReading = false
+    private var readAgain = false
 
     init(model: NotchViewModel, store: ActivityStore, folder: URL? = nil, now: @escaping () -> Date = Date.init) {
         self.model = model
@@ -37,9 +43,9 @@ final class DownloadsWatcher {
     func start() {
         guard folderSource == nil else { return }
         scan()
-        guard model.downloadsStatus == .active else { return }
         // Swift note: O_EVTONLY opens the folder only to watch it, so it
-        // never keeps a disk from being ejected.
+        // never keeps a disk from being ejected. Watching needs no
+        // permission; only reading the names does.
         let descriptor = open(folder.path, O_EVTONLY)
         guard descriptor >= 0 else { return }
         let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: descriptor, eventMask: [.write, .rename, .delete], queue: .main)
@@ -63,22 +69,47 @@ final class DownloadsWatcher {
         }
     }
 
-    /// Reads the folder once and turns what changed into activity requests.
-    /// Internal so tests can drive it.
+    /// Reads the folder on a background queue, then turns what changed into
+    /// activity requests on the main actor. The read must stay off the main
+    /// thread: the first one waits until the user answers macOS's Downloads
+    /// prompt, and the notch would freeze until then.
     func scan() {
-        let entries: [DownloadEntry]
-        do {
-            entries = try Self.read(folder)
-            model.downloadsStatus = .active
-        } catch {
-            model.downloadsStatus = .unavailable(Self.deniedHint)
-            NotchLog.error("downloads", "cannot read \(folder.path): \(error.localizedDescription)")
+        guard !isReading else {
+            readAgain = true
             return
         }
-        for event in tracker.update(entries: entries, now: now()) {
-            post(event)
+        isReading = true
+        let folder = folder
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let result = Result { try Self.read(folder) }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self?.finishScan(result) }
+            }
+        }
+    }
+
+    /// The same as `scan`, but reads on the calling thread. For tests.
+    func scanNow() {
+        finishScan(Result { try Self.read(folder) })
+    }
+
+    private func finishScan(_ result: Result<[DownloadEntry], Error>) {
+        isReading = false
+        switch result {
+        case .success(let entries):
+            model.downloadsStatus = .active
+            for event in tracker.update(entries: entries, now: now()) {
+                post(event)
+            }
+        case .failure(let error):
+            model.downloadsStatus = .unavailable(Self.deniedHint)
+            NotchLog.error("downloads", "cannot read \(folder.path): \(error.localizedDescription)")
         }
         syncPolling()
+        if readAgain {
+            readAgain = false
+            scan()
+        }
     }
 
     private func post(_ event: DownloadEvent) {
@@ -121,7 +152,7 @@ final class DownloadsWatcher {
         }
     }
 
-    static func read(_ folder: URL) throws -> [DownloadEntry] {
+    nonisolated static func read(_ folder: URL) throws -> [DownloadEntry] {
         let keys: [URLResourceKey] = [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey]
         let urls = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])
         return urls.map { url in
@@ -145,18 +176,18 @@ final class DownloadsWatcher {
 
     /// Safari keeps the progress in the bundle's Info.plist. The key names
     /// are not documented, so anything missing just means no total.
-    static func safariProgress(in bundle: URL) -> (bytes: UInt64?, total: UInt64?) {
+    nonisolated static func safariProgress(in bundle: URL) -> (bytes: UInt64?, total: UInt64?) {
         guard let plist = NSDictionary(contentsOf: bundle.appendingPathComponent("Info.plist")) else { return (nil, nil) }
         func number(_ key: String) -> UInt64? { (plist[key] as? NSNumber).map { $0.uint64Value } }
         return (number("DownloadEntryProgressBytesSoFar"), number("DownloadEntryProgressTotalToLoad"))
     }
 
-    private static func folderSize(_ url: URL) -> UInt64 {
+    nonisolated private static func folderSize(_ url: URL) -> UInt64 {
         let files = (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: [.fileSizeKey])) ?? []
         return files.reduce(0) { $0 + UInt64((try? $1.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
     }
 
-    private static func newestModification(in url: URL) -> Date {
+    nonisolated private static func newestModification(in url: URL) -> Date {
         let files = (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
         return files.compactMap { try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate }.max() ?? .distantPast
     }

@@ -40,7 +40,7 @@ struct ParsedArguments {
         "git-pid", "remote",
     ]
     /// Options that stand alone.
-    static let flagOptions: Set<String> = ["sound", "json", "help", "version", "force", "global"]
+    static let flagOptions: Set<String> = ["sound", "json", "help", "version", "force", "global", "ci"]
 
     init(_ arguments: [String]) throws {
         var index = 0

@@ -39,8 +39,11 @@ enum Usage {
       notch install claude [--sound]
                                Show Claude Code sessions: working, needs you, finished
                                (adds hooks to ~/.claude/settings.json).
-      notch install git [--force]
-                               Show git push in the current repository (a pre-push hook).
+      notch install git [--global] [--ci] [--force]
+                               Show git push in the current repository (a pre-push hook),
+                               or in every repository with --global. --ci keeps the
+                               activity going through the GitHub Actions runs the push
+                               starts (needs gh, signed in).
       notch uninstall <shell|claude|git>
                                Undo the matching install.
       notch --help, -h         This text.

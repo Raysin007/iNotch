@@ -14,6 +14,8 @@ import Foundation
 /// Reference: https://git-scm.com/docs/githooks
 public enum GitHookInstaller {
     public static let marker = "iNotch"
+    /// In the hook line when the push should be followed into GitHub Actions.
+    public static let ciFlag = "--ci"
 
     /// Every hook git may call on the client or server side, so none is
     /// lost when the global folder takes over.
@@ -30,8 +32,9 @@ public enum GitHookInstaller {
 
     /// The pre-push body shared by both shapes. `chain` is what to do after
     /// the push is posted: nothing for a repository hook, hand over to the
-    /// repository's own hook for the global one.
-    static func prePushScript(_ env: InstallEnvironment, chain: Bool) -> String {
+    /// repository's own hook for the global one. `ci` adds `--ci`, which
+    /// makes the waiter follow the GitHub Actions runs after the push.
+    static func prePushScript(_ env: InstallEnvironment, chain: Bool, ci: Bool = false) -> String {
         var script = """
         #!/bin/sh
         # iNotch: show the push in the notch and announce how it went.
@@ -40,7 +43,7 @@ public enum GitHookInstaller {
         input=""
         if [ ! -t 0 ]; then input="$(cat)"; fi
         if command -v "$NOTCH" >/dev/null 2>&1; then
-          printf '%s\\n' "$input" | "$NOTCH" hook git-pre-push --git-pid "$PPID" "$@" 2>/dev/null || true
+          printf '%s\\n' "$input" | "$NOTCH" hook git-pre-push --git-pid "$PPID"\(ci ? " \(ciFlag)" : "") "$@" 2>/dev/null || true
         fi
 
         """
@@ -96,7 +99,7 @@ public enum GitHookInstaller {
     }
 
     @discardableResult
-    public static func installRepository(_ env: InstallEnvironment, force: Bool, directory: String? = nil) throws -> InstallReport {
+    public static func installRepository(_ env: InstallEnvironment, force: Bool, ci: Bool = false, directory: String? = nil) throws -> InstallReport {
         let path = try repositoryHookPath(env, directory: directory)
         if let existing = Files.read(path), !existing.contains(marker), !force {
             throw InstallError("""
@@ -106,8 +109,10 @@ public enum GitHookInstaller {
                   command -v "$NOTCH" >/dev/null 2>&1 && "$NOTCH" hook git-pre-push --git-pid "$PPID" "$@" 2>/dev/null || true
                 """)
         }
-        try Files.write(prePushScript(env, chain: false), to: path, executable: true)
-        return InstallReport(["wrote \(path)", "git push in this repository now shows in the notch"])
+        try Files.write(prePushScript(env, chain: false, ci: ci), to: path, executable: true)
+        var lines = ["wrote \(path)", "git push in this repository now shows in the notch"]
+        if ci { lines.append(ciNote(env)) }
+        return InstallReport(lines)
     }
 
     @discardableResult
@@ -144,7 +149,7 @@ public enum GitHookInstaller {
     }
 
     @discardableResult
-    public static func installGlobal(_ env: InstallEnvironment) throws -> InstallReport {
+    public static func installGlobal(_ env: InstallEnvironment, ci: Bool = false) throws -> InstallReport {
         if case .otherHooksPath(let other) = globalStatus(env) {
             throw InstallError("""
                 git already has a global core.hooksPath (\(other)), so iNotch will not replace it.
@@ -153,16 +158,29 @@ public enum GitHookInstaller {
         }
         let folder = globalFolder(env)
         for name in hookNames {
-            let script = name == "pre-push" ? prePushScript(env, chain: true) : delegateScript
+            let script = name == "pre-push" ? prePushScript(env, chain: true, ci: ci) : delegateScript
             try Files.write(script, to: "\(folder)/\(name)", executable: true)
         }
         guard Git.run(["config", "--global", "core.hooksPath", folder], environment: env.gitEnvironment) != nil else {
             throw InstallError("could not set git's global core.hooksPath; is git installed?")
         }
-        return InstallReport([
+        var lines = [
             "wrote \(folder) and set git's global core.hooksPath to it",
             "git push in every repository now shows in the notch; each repository's own hooks still run",
-        ])
+        ]
+        if ci { lines.append(ciNote(env)) }
+        return InstallReport(lines)
+    }
+
+    /// Whether the every-repository hook follows GitHub Actions.
+    public static func globalFollowsCI(_ env: InstallEnvironment) -> Bool {
+        Files.read("\(globalFolder(env))/pre-push")?.contains(" \(ciFlag)") ?? false
+    }
+
+    private static func ciNote(_ env: InstallEnvironment) -> String {
+        GitHubCLI.find() == nil
+            ? "pushes to GitHub will be followed into GitHub Actions once gh is installed and signed in (brew install gh, then gh auth login)"
+            : "pushes to GitHub are followed into GitHub Actions with your gh sign in"
     }
 
     @discardableResult

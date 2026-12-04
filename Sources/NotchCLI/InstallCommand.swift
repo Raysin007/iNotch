@@ -15,8 +15,8 @@ enum InstallCommand {
         case ("claude", true): report = try ClaudeHookInstaller.remove(env)
         case ("git", false):
             report = parsed.has("global")
-                ? try GitHookInstaller.installGlobal(env)
-                : try GitHookInstaller.installRepository(env, force: parsed.has("force"))
+                ? try GitHookInstaller.installGlobal(env, ci: parsed.has("ci"))
+                : try GitHookInstaller.installRepository(env, force: parsed.has("force"), ci: parsed.has("ci"))
         case ("git", true):
             report = parsed.has("global") ? try GitHookInstaller.removeGlobal(env) : try GitHookInstaller.removeRepository(env)
         default:
