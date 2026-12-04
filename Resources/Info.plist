@@ -37,6 +37,8 @@
 	<!-- Shown in the system permission prompts. EventKit refuses to ask without the first one. -->
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>iNotch shows your month calendar and highlights your next event.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>iNotch shows browser downloads in the notch while they run. It only looks at file names and sizes.</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>iNotch shows what is playing in Music and Spotify and controls playback.</string>
 	<!-- notch://push?title=... links open the app and post an activity. -->

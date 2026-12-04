@@ -182,7 +182,7 @@ enum MonitorText {
         "\(Int(celsius.rounded()))°C"
     }
 
-    /// One decimal below 10 ("2.4 GB"), none above ("512 GB").
+    /// One decimal below 10 ("2.4 GB"), none above ("512 GB"), and no ".0".
     private static func scaled(_ value: Double, step: Double, units: [String]) -> String {
         var amount = max(value, 0)
         var index = 0
@@ -193,6 +193,7 @@ enum MonitorText {
         if index == 0 || amount >= 10 {
             return "\(Int(amount.rounded())) \(units[index])"
         }
-        return String(format: "%.1f %@", amount, units[index])
+        let text = String(format: "%.1f", amount)
+        return "\(text.hasSuffix(".0") ? String(text.dropLast(2)) : text) \(units[index])"
     }
 }

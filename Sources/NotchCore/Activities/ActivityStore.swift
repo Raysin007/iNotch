@@ -268,6 +268,12 @@ final class ActivityStore {
     func open(_ activity: Activity) {
         guard let url = activity.url else { return }
         NotchLog.debug(log, "open \(activity.id) -> \(url.absoluteString)")
+        // A finished download is shown in Finder rather than opened, so a
+        // click never runs an installer or a script by surprise.
+        if activity.source == DownloadsWatcher.source, url.isFileURL {
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+            return
+        }
         NSWorkspace.shared.open(url)
     }
 

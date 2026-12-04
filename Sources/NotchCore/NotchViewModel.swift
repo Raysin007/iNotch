@@ -60,6 +60,8 @@ final class NotchViewModel: ObservableObject {
     /// False when clipboard history is switched off: no icon, no watching.
     @Published var isClipboardEnabled = true
     @Published var isMonitorEnabled = true
+    /// Whether iNotch may read ~/Downloads.
+    @Published var downloadsStatus: FeatureStatus = .idle
     /// The latest sample, while the monitor tab has been on screen.
     @Published var systemStats: SystemStats?
     /// Whether macOS lets iNotch read the clipboard in the background.

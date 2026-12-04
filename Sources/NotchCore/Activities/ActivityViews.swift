@@ -53,6 +53,7 @@ extension Activity {
     /// A short hint for the link, shown as a tooltip.
     var linkHint: String? {
         guard let url else { return nil }
+        if url.isFileURL, source == DownloadsWatcher.source { return "Show \(url.lastPathComponent) in Finder" }
         return url.isFileURL ? "Open \(url.lastPathComponent)" : "Open \(url.host ?? url.absoluteString)"
     }
 

@@ -42,6 +42,7 @@ struct SystemMathTests {
         #expect(MonitorText.speed(850_000) == "850 KB/s")
         #expect(MonitorText.speed(12_345_678) == "12 MB/s")
         #expect(MonitorText.speed(1_234_567) == "1.2 MB/s")
+        #expect(MonitorText.bytes(2_000) == "2 KB")
         #expect(MonitorText.percent(0.426) == "43%")
         #expect(MonitorText.percent(1.4) == "100%")
         #expect(MonitorText.temperature(48.6) == "49°C")

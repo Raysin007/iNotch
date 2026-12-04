@@ -247,6 +247,7 @@ struct SettingsView: View {
         case .calendar: return model.calendarStatus
         case .brightnessHUD: return model.brightnessStatus
         case .clipboard: return model.clipboardStatus
+        case .downloads: return model.downloadsStatus
         case .volumeHUD, .shelf, .battery, .systemMonitor: return nil
         }
     }
@@ -294,6 +295,7 @@ private struct FeatureRow: View {
         case .nowPlaying: return URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")
         case .calendar: return URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")
         case .clipboard: return ClipboardStore.settingsURL
+        case .downloads: return DownloadsWatcher.settingsURL
         default: return nil
         }
     }

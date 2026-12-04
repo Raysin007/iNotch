@@ -24,6 +24,7 @@ final class NotchSettings: ObservableObject {
         case clipboard
         case battery
         case systemMonitor
+        case downloads
 
         var id: String { rawValue }
         /// The UserDefaults key. `brightnessHUD` keeps the key the brightness
@@ -40,6 +41,7 @@ final class NotchSettings: ObservableObject {
             case .clipboard: return "Clipboard history"
             case .battery: return "Battery"
             case .systemMonitor: return "System monitor"
+            case .downloads: return "Downloads"
             }
         }
 
@@ -53,6 +55,7 @@ final class NotchSettings: ObservableObject {
             case .clipboard: return "The last 50 things you copied, in the top right of the notch. Kept in memory only; entries password managers mark as private are skipped."
             case .battery: return "Battery level in the top right of the open notch."
             case .systemMonitor: return "A tab next to the terminal with CPU, memory, storage, network speed and temperatures. Reads only while the tab is open."
+            case .downloads: return "Browser downloads into ~/Downloads, with progress. Click a finished one to show it in Finder. macOS asks once for access to the folder."
             }
         }
     }
