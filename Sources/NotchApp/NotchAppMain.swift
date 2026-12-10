@@ -4,7 +4,7 @@ import NotchCore
 // Entry point. The app runs as an accessory: no Dock icon, no main menu,
 // only the notch panel and a small status bar item.
 //
-// Swift note: `@main` marks the type that starts the program. Its `main()`
+// Swift note: `@main` asdasdasdasdasdmarks the type that starts the program. Its `main()`
 // function is marked `@MainActor` so the compiler knows it runs on the main
 // thread, which is what AppKit and our `@MainActor` classes require. Plain
 // top-level code in a `main.swift` file does not get that guarantee, which is
