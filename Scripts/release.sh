@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the app bundle for a release, zips it and prints what to do next.
+# Builds the app bundle, ZIP and drag-to-Applications DMG for a release.
 #
 # Usage: Scripts/release.sh <version>        for example: Scripts/release.sh 0.1.0
 #
@@ -14,9 +14,14 @@ if [[ $# -ne 1 || -z "$1" ]]; then
 fi
 
 version="$1"
+if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][a-zA-Z0-9.-]+)?$ ]]; then
+  echo "release.sh: expected a version such as 0.1.0 or 0.1.0-beta.1" >&2
+  exit 2
+fi
 root="$(cd "$(dirname "$0")/.." && pwd)"
 dist="$root/dist"
 zip_name="iNotch-$version.zip"
+dmg_name="iNotch-$version-$(uname -m).dmg"
 
 echo "==> Building iNotch.app $version"
 "$root/Scripts/bundle.sh" "$version"
@@ -33,6 +38,16 @@ rm -f "$zip_name"
 # iNotch.app at the top of the archive, which is what the Homebrew cask expects.
 ditto -c -k --keepParent iNotch.app "$zip_name"
 
+echo "==> Creating drag-to-Applications disk image"
+staging="$(mktemp -d "${TMPDIR:-/tmp}/inotch-dmg.XXXXXX")"
+trap 'rm -rf "$staging"' EXIT
+# ditto preserves bundle metadata and code signatures.
+ditto "$dist/iNotch.app" "$staging/iNotch.app"
+ln -s /Applications "$staging/Applications"
+rm -f "$dist/$dmg_name"
+hdiutil create -volname "iNotch" -srcfolder "$staging" -format UDZO "$dist/$dmg_name"
+
+dmg_sha256="$(shasum -a 256 "$dmg_name" | awk '{print $1}')"
 sha256="$(shasum -a 256 "$zip_name" | awk '{print $1}')"
 size="$(du -h "$zip_name" | awk '{print $1}')"
 
@@ -41,6 +56,8 @@ cat <<EOF
 Release files
   $dist/$zip_name  ($size)
   sha256: $sha256
+  $dist/$dmg_name
+  sha256: $dmg_sha256
 
 Next steps (none of these ran yet)
 
@@ -50,8 +67,8 @@ Next steps (none of these ran yet)
        git tag v$version
        git push origin main --tags
 
-  3. Create the GitHub release with the zip:
-       gh release create v$version "$dist/$zip_name" --title "iNotch $version"
+  3. Create the GitHub release with both files:
+       gh release create v$version "$dist/$zip_name" "$dist/$dmg_name" --title "iNotch $version"
 
   4. In the homebrew-notch tap, edit Casks/notch.rb:
        version "$version"

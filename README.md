@@ -60,6 +60,15 @@ media support is small on purpose and will stay a side feature.
 Requirements: macOS 14 or later. A Mac with a notch for the full effect; other
 screens get a pill at the top.
 
+### Download the app
+
+Once a release is published, download the DMG for your Mac from the project's
+GitHub Releases page. Open it, drag **iNotch** into **Applications**, then
+launch iNotch from Applications. The release filename identifies its processor
+architecture: `arm64` for Apple silicon or `x86_64` for Intel. The DMG does
+not install the optional `notch` command on your PATH; see
+[installation instructions](docs/INSTALL.md) for that step and Gatekeeper.
+
 ### From source
 
 Command Line Tools are enough. You do not need Xcode.
@@ -253,7 +262,7 @@ Sources/NotchCLI/              the notch command
 Tests/NotchAppTests/           swift-testing tests for NotchCore
 Tests/NotchProtocolTests/      swift-testing tests for the protocol
 Scripts/bundle.sh              builds dist/iNotch.app with the CLI inside
-Scripts/release.sh             zips the bundle and prints release steps
+Scripts/release.sh             builds the release ZIP and DMG and prints release steps
 packaging/homebrew/            Homebrew cask template
 docs/                          CLI, protocol, plugins, install, architecture
 examples/                      scripts and hooks you can copy
