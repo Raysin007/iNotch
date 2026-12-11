@@ -2,6 +2,8 @@
 
 # iNotch
 
+<img src="docs/media/inotch-demo.gif" alt="iNotch demo: a script posts to the notch, a banner drops down when it finishes, and built in sources for terminal commands, Claude Code and git push" width="720">
+
 iNotch turns the MacBook notch into a live status surface, the way the iPhone
 Dynamic Island shows what is going on right now. The part that makes it
 different: anything on your Mac can post to it. A deploy script, a long build,
